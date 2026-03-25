@@ -8,7 +8,24 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Plus, Trash2, Sparkles, RefreshCw, Calendar as CalendarIcon, DollarSign, Clock, UserCircle, Settings, Copy, ExternalLink, Check, Loader2 } from 'lucide-react';
+import { 
+  Plus, 
+  Trash2, 
+  Sparkles, 
+  RefreshCw, 
+  Calendar as CalendarIcon, 
+  DollarSign, 
+  Clock, 
+  UserCircle, 
+  Settings, 
+  Copy, 
+  ExternalLink, 
+  Check, 
+  Loader2,
+  CalendarCheck,
+  User,
+  MoreVertical
+} from 'lucide-react';
 import { getAIDescription } from '@/app/actions/booking';
 import { toast } from '@/hooks/use-toast';
 import Link from 'next/link';
@@ -25,7 +42,16 @@ import {
   initiateAnonymousSignIn,
   setDocumentNonBlocking
 } from '@/firebase';
-import { doc, collection, serverTimestamp } from 'firebase/firestore';
+import { doc, collection, serverTimestamp, query, where, orderBy } from 'firebase/firestore';
+import { Badge } from '@/components/ui/badge';
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from '@/components/ui/table';
 
 export default function PractitionerDashboard() {
   const { user, isUserLoading } = useUser();
@@ -44,6 +70,17 @@ export default function PractitionerDashboard() {
   
   const meetingTypesRef = useMemoFirebase(() => user ? collection(db, 'practitioners', user.uid, 'meetingTypes') : null, [db, user]);
   const { data: meetingTypes, isLoading: isMeetingsLoading } = useCollection(meetingTypesRef);
+
+  // Fetch bookings for this practitioner
+  const bookingsQuery = useMemoFirebase(() => {
+    if (!user || !db) return null;
+    return query(
+      collection(db, 'bookings'),
+      where('practitionerId', '==', user.uid),
+      orderBy('bookingTime', 'desc')
+    );
+  }, [db, user]);
+  const { data: bookings, isLoading: isBookingsLoading } = useCollection(bookingsQuery);
 
   // Auto-create profile if it doesn't exist
   useEffect(() => {
@@ -176,12 +213,15 @@ export default function PractitionerDashboard() {
         </header>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
-          <TabsList className="bg-white border p-1 rounded-full w-full max-w-2xl mx-auto flex">
+          <TabsList className="bg-white border p-1 rounded-full w-full max-w-3xl mx-auto flex">
             <TabsTrigger value="profile" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white">
               <UserCircle className="w-4 h-4 mr-2" /> Profile
             </TabsTrigger>
             <TabsTrigger value="services" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white">
               <Sparkles className="w-4 h-4 mr-2" /> Services
+            </TabsTrigger>
+            <TabsTrigger value="appointments" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white">
+              <CalendarCheck className="w-4 h-4 mr-2" /> Appointments
             </TabsTrigger>
             <TabsTrigger value="availability" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white">
               <CalendarIcon className="w-4 h-4 mr-2" /> Availability
@@ -347,6 +387,81 @@ export default function PractitionerDashboard() {
                 ))}
               </div>
             )}
+          </TabsContent>
+
+          <TabsContent value="appointments" className="space-y-6">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="font-headline text-2xl">Upcoming Appointments</CardTitle>
+                  <CardDescription>Track and manage your client sessions.</CardDescription>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {isBookingsLoading ? (
+                  <div className="flex justify-center p-12">
+                    <Loader2 className="w-8 h-8 text-accent animate-spin" />
+                  </div>
+                ) : !bookings || bookings.length === 0 ? (
+                  <div className="text-center py-20 space-y-4">
+                    <div className="bg-muted w-16 h-16 rounded-full flex items-center justify-center mx-auto text-muted-foreground">
+                      <CalendarCheck className="w-8 h-8" />
+                    </div>
+                    <h3 className="font-headline text-xl font-bold">No appointments yet</h3>
+                    <p className="text-muted-foreground">When clients book your services, they will appear here.</p>
+                  </div>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Date & Time</TableHead>
+                        <TableHead>Client</TableHead>
+                        <TableHead>Service</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {bookings.map((booking: any) => (
+                        <TableRow key={booking.id}>
+                          <TableCell className="font-medium">
+                            <div className="flex flex-col">
+                              <span className="flex items-center gap-2">
+                                <CalendarIcon className="w-3 h-3 text-muted-foreground" />
+                                {new Date(booking.bookingTime).toLocaleDateString()}
+                              </span>
+                              <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                                <Clock className="w-3 h-3" />
+                                {new Date(booking.bookingTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <User className="w-4 h-4 text-muted-foreground" />
+                              <span className="text-sm">Client {booking.customerId?.slice(0, 5)}...</span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            {meetingTypes?.find(m => m.id === booking.meetingTypeId)?.name || 'Service'}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={booking.status === 'confirmed' ? 'default' : 'secondary'} className="capitalize text-[10px]">
+                              {booking.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <MoreVertical className="w-4 h-4" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="availability" className="space-y-6">
