@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -42,7 +43,7 @@ import {
   initiateAnonymousSignIn,
   setDocumentNonBlocking
 } from '@/firebase';
-import { doc, collection, serverTimestamp, query, where, orderBy } from 'firebase/firestore';
+import { doc, collection, serverTimestamp, query, where } from 'firebase/firestore';
 import { Badge } from '@/components/ui/badge';
 import { 
   Table, 
@@ -71,16 +72,27 @@ export default function PractitionerDashboard() {
   const meetingTypesRef = useMemoFirebase(() => user ? collection(db, 'practitioners', user.uid, 'meetingTypes') : null, [db, user]);
   const { data: meetingTypes, isLoading: isMeetingsLoading } = useCollection(meetingTypesRef);
 
-  // Fetch bookings for this practitioner
+  // Fetch bookings for this practitioner. 
+  // We removed orderBy here to avoid the need for a composite index which often causes permission errors.
   const bookingsQuery = useMemoFirebase(() => {
     if (!user || !db) return null;
     return query(
       collection(db, 'bookings'),
-      where('practitionerId', '==', user.uid),
-      orderBy('bookingTime', 'desc')
+      where('practitionerId', '==', user.uid)
     );
   }, [db, user]);
-  const { data: bookings, isLoading: isBookingsLoading } = useCollection(bookingsQuery);
+  
+  const { data: bookingsData, isLoading: isBookingsLoading } = useCollection(bookingsQuery);
+
+  // Sort bookings in-memory to avoid composite index requirements
+  const bookings = useMemo(() => {
+    if (!bookingsData) return null;
+    return [...bookingsData].sort((a, b) => {
+      const dateA = a.bookingTime ? new Date(a.bookingTime).getTime() : 0;
+      const dateB = b.bookingTime ? new Date(b.bookingTime).getTime() : 0;
+      return dateB - dateA;
+    });
+  }, [bookingsData]);
 
   // Auto-create profile if it doesn't exist
   useEffect(() => {
@@ -428,11 +440,11 @@ export default function PractitionerDashboard() {
                             <div className="flex flex-col">
                               <span className="flex items-center gap-2">
                                 <CalendarIcon className="w-3 h-3 text-muted-foreground" />
-                                {new Date(booking.bookingTime).toLocaleDateString()}
+                                {booking.bookingTime ? new Date(booking.bookingTime).toLocaleDateString() : 'No date'}
                               </span>
                               <span className="flex items-center gap-2 text-xs text-muted-foreground">
                                 <Clock className="w-3 h-3" />
-                                {new Date(booking.bookingTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                {booking.bookingTime ? new Date(booking.bookingTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'No time'}
                               </span>
                             </div>
                           </TableCell>
