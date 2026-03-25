@@ -1,4 +1,3 @@
-
 import Image from 'next/image';
 import Link from 'next/link';
 import { Practitioner } from '@/lib/data';
@@ -8,12 +7,15 @@ import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { Star } from 'lucide-react';
 
 export function PractitionerCard({ practitioner }: { practitioner: Practitioner }) {
+  // Use a fallback image if the imageUrl is missing or an empty string
+  const displayImageUrl = practitioner.imageUrl || 'https://picsum.photos/seed/practitioner/400/400';
+
   return (
     <Card className="overflow-hidden group hover:shadow-lg transition-all duration-300 flex flex-col h-full">
       <div className="relative h-64 w-full overflow-hidden">
         <Image
-          src={practitioner.imageUrl}
-          alt={practitioner.name}
+          src={displayImageUrl}
+          alt={practitioner.name || 'Practitioner'}
           fill
           className="object-cover group-hover:scale-105 transition-transform duration-500"
           data-ai-hint="spiritual practitioner"
@@ -24,7 +26,7 @@ export function PractitionerCard({ practitioner }: { practitioner: Practitioner 
       </div>
       <CardHeader className="pb-2">
         <div className="flex flex-wrap gap-2 mb-2">
-          {practitioner.specialties.map((s) => (
+          {(practitioner.specialties || []).map((s) => (
             <Badge key={s} variant="secondary" className="text-[10px] uppercase tracking-wider">
               {s}
             </Badge>
