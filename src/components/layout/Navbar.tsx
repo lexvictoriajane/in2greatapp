@@ -17,7 +17,7 @@ export function Navbar() {
 
         <div className="hidden md:flex items-center gap-6">
           <Link href="/" className="text-xs font-medium hover:text-accent transition-colors flex items-center gap-1">
-            <Search className="w-3.5 h-3.5" /> App
+            <Search className="w-3.5 h-3.5" /> Booking
           </Link>
           <Link href="/practitioner/dashboard" className="text-xs font-medium hover:text-accent transition-colors flex items-center gap-1">
             <User className="w-3.5 h-3.5" /> Portal
