@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -7,7 +6,7 @@ import { Specialty } from '@/lib/data';
 import { PractitionerCard } from '@/components/practitioner/PractitionerCard';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, SlidersHorizontal, Filter, Loader2 } from 'lucide-react';
+import { Search, SlidersHorizontal, Filter, Loader2, CalendarDays } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -18,6 +17,7 @@ import {
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { BrandLogo } from '@/components/brand/BrandLogo';
+import Link from 'next/link';
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -46,6 +46,12 @@ export default function Home() {
             <h1 className="font-headline text-3xl font-bold mb-2 text-primary">Find Your Practitioner</h1>
             <p className="text-muted-foreground">Select a practitioner to begin your session.</p>
           </div>
+          <Button variant="ghost" size="sm" asChild className="text-accent hover:text-accent/80 hover:bg-accent/5">
+            <Link href="/admin/calendar" className="flex items-center gap-2">
+              <CalendarDays className="w-4 h-4" />
+              View Master Schedule
+            </Link>
+          </Button>
         </header>
 
         {/* Filters */}

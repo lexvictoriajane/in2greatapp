@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -204,8 +203,13 @@ export default function PractitionerDashboard() {
             <p className="text-muted-foreground">Manage your sessions, availability, and profile.</p>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" className="rounded-full border-primary/20 text-primary hover:bg-primary/5" onClick={seedSlots}>
-              <CalendarDays className="w-4 h-4 mr-2" /> Reset Test Slots
+            <Button variant="outline" size="sm" asChild className="rounded-full border-accent/20 text-accent hover:bg-accent/5">
+              <Link href="/admin/calendar" className="flex items-center gap-2">
+                <CalendarDays className="w-4 h-4" /> Platform Schedule
+              </Link>
+            </Button>
+            <Button variant="outline" size="sm" className="rounded-full border-primary/20 text-primary hover:bg-primary/5" onClick={seedSlots}>
+              <RefreshCw className="w-4 h-4 mr-2" /> Reset Test Slots
             </Button>
           </div>
         </header>
