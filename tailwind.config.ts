@@ -1,4 +1,3 @@
-
 import type {Config} from 'tailwindcss';
 
 export default {
@@ -11,7 +10,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        body: ['Open Sans', 'sans-serif'],
+        body: ['Manrope', 'sans-serif'],
         headline: ['Montserrat', 'sans-serif'],
         code: ['monospace'],
       },
