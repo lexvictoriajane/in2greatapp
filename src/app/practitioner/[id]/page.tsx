@@ -1,7 +1,7 @@
 
 'use client';
 
-import { use, useState } from 'react';
+import { use, useState, useEffect } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { PRACTITIONERS } from '@/lib/data';
 import Image from 'next/image';
@@ -9,7 +9,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Calendar } from '@/components/ui/calendar';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Clock, DollarSign, CalendarCheck, MapPin, Globe, Star, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from '@/hooks/use-toast';
@@ -18,9 +17,15 @@ import { createBookingRequest } from '@/app/actions/booking';
 export default function PractitionerProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const practitioner = PRACTITIONERS.find(p => p.id === id);
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [selectedMeetingId, setSelectedMeetingId] = useState<string | null>(null);
   const [isBooking, setIsBooking] = useState(false);
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  useEffect(() => {
+    setSelectedDate(new Date());
+    setIsHydrated(true);
+  }, []);
 
   if (!practitioner) return <div>Not found</div>;
 
@@ -53,8 +58,8 @@ export default function PractitionerProfilePage({ params }: { params: Promise<{ 
         {/* Profile Header */}
         <section className="bg-primary text-white py-16">
           <div className="container mx-auto px-4">
-            <Link href="/browse" className="inline-flex items-center gap-2 text-white/70 hover:text-accent mb-8 transition-colors">
-              <ArrowLeft className="w-4 h-4" /> Back to Browse
+            <Link href="/" className="inline-flex items-center gap-2 text-white/70 hover:text-accent mb-8 transition-colors">
+              <ArrowLeft className="w-4 h-4" /> Back to Search
             </Link>
             
             <div className="flex flex-col md:flex-row gap-12 items-center">
@@ -163,7 +168,9 @@ export default function PractitionerProfilePage({ params }: { params: Promise<{ 
                     </div>
                     <div className="flex justify-between items-center text-sm border-b pb-2">
                       <span className="text-muted-foreground">Date</span>
-                      <span className="font-semibold">{selectedDate?.toLocaleDateString() || 'Not selected'}</span>
+                      <span className="font-semibold">
+                        {isHydrated && selectedDate ? selectedDate.toLocaleDateString() : 'Not selected'}
+                      </span>
                     </div>
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-muted-foreground font-bold">Total Due</span>
