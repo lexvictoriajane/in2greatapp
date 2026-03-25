@@ -1,12 +1,13 @@
+
 'use client';
 
 import { useState } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
-import { PRACTITIONERS, Specialty } from '@/lib/data';
+import { Specialty } from '@/lib/data';
 import { PractitionerCard } from '@/components/practitioner/PractitionerCard';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, SlidersHorizontal, Filter } from 'lucide-react';
+import { Search, SlidersHorizontal, Filter, Loader2 } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -14,6 +15,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
 
 function BrandLogo({ className }: { className?: string }) {
   return (
@@ -38,11 +41,15 @@ function BrandLogo({ className }: { className?: string }) {
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>('all');
+  
+  const db = useFirestore();
+  const practitionersRef = useMemoFirebase(() => collection(db, 'practitioners'), [db]);
+  const { data: practitioners, isLoading } = useCollection(practitionersRef);
 
-  const filteredPractitioners = PRACTITIONERS.filter((p) => {
-    const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                         p.title.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesSpecialty = selectedSpecialty === 'all' || p.specialties.includes(selectedSpecialty as Specialty);
+  const filteredPractitioners = (practitioners || []).filter((p) => {
+    const matchesSearch = p.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                         p.title?.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSpecialty = selectedSpecialty === 'all' || p.specialties?.includes(selectedSpecialty as Specialty);
     return matchesSearch && matchesSpecialty;
   });
 
@@ -55,7 +62,7 @@ export default function Home() {
       <main className="flex-grow container mx-auto px-4 py-8">
         <header className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <h1 className="font-headline text-3xl font-bold mb-2">Find Your Guide</h1>
+            <h1 className="font-headline text-3xl font-bold mb-2 text-primary">Find Your Guide</h1>
             <p className="text-muted-foreground">Select a practitioner to begin your session.</p>
           </div>
         </header>
@@ -71,7 +78,7 @@ export default function Home() {
                 placeholder="Name or specialty..." 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="rounded-lg"
+                className="rounded-lg border-input focus:ring-accent"
               />
             </div>
 
@@ -80,7 +87,7 @@ export default function Home() {
                 <Filter className="w-3 h-3" /> Specialty
               </label>
               <Select value={selectedSpecialty} onValueChange={setSelectedSpecialty}>
-                <SelectTrigger className="rounded-lg">
+                <SelectTrigger className="rounded-lg border-input focus:ring-accent">
                   <SelectValue placeholder="All Specialties" />
                 </SelectTrigger>
                 <SelectContent>
@@ -92,31 +99,37 @@ export default function Home() {
               </Select>
             </div>
 
-            <Button variant="outline" className="rounded-lg flex items-center gap-2 h-10 px-4">
+            <Button variant="outline" className="rounded-lg flex items-center gap-2 h-10 px-4 border-input hover:bg-accent/10">
               <SlidersHorizontal className="w-4 h-4" /> Filters
             </Button>
           </div>
         </section>
 
         {/* Results Grid */}
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {filteredPractitioners.length > 0 ? (
-            filteredPractitioners.map(p => (
-              <PractitionerCard key={p.id} practitioner={p} />
-            ))
-          ) : (
-            <div className="col-span-full py-20 text-center space-y-4">
-              <div className="bg-muted w-12 h-12 rounded-full flex items-center justify-center mx-auto">
-                <Search className="w-6 h-6 text-muted-foreground" />
+        {isLoading ? (
+          <div className="flex justify-center py-20">
+            <Loader2 className="w-12 h-12 text-accent animate-spin" />
+          </div>
+        ) : (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {filteredPractitioners.length > 0 ? (
+              filteredPractitioners.map(p => (
+                <PractitionerCard key={p.id} practitioner={p as any} />
+              ))
+            ) : (
+              <div className="col-span-full py-20 text-center space-y-4">
+                <div className="bg-muted w-12 h-12 rounded-full flex items-center justify-center mx-auto">
+                  <Search className="w-6 h-6 text-muted-foreground" />
+                </div>
+                <h3 className="font-headline text-lg font-bold">No results found</h3>
+                <p className="text-muted-foreground text-sm">Adjust your filters and try again.</p>
+                <Button variant="link" size="sm" onClick={() => { setSearchQuery(''); setSelectedSpecialty('all'); }} className="text-accent">
+                  Reset filters
+                </Button>
               </div>
-              <h3 className="font-headline text-lg font-bold">No results found</h3>
-              <p className="text-muted-foreground text-sm">Adjust your filters and try again.</p>
-              <Button variant="link" size="sm" onClick={() => { setSearchQuery(''); setSelectedSpecialty('all'); }}>
-                Reset filters
-              </Button>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </main>
 
       <footer className="py-6 border-t bg-white text-center text-xs text-muted-foreground">

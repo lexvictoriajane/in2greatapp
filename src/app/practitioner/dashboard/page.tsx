@@ -1,79 +1,120 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Plus, Trash2, Sparkles, RefreshCw, Calendar as CalendarIcon, DollarSign, Clock, LayoutDashboard, UserCircle, Settings, Copy, ExternalLink, Check } from 'lucide-react';
-import { PRACTITIONERS } from '@/lib/data';
+import { Plus, Trash2, Sparkles, RefreshCw, Calendar as CalendarIcon, DollarSign, Clock, UserCircle, Settings, Copy, ExternalLink, Check, Loader2 } from 'lucide-react';
 import { getAIDescription } from '@/app/actions/booking';
 import { toast } from '@/hooks/use-toast';
 import Link from 'next/link';
+import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase, updateDocumentNonBlocking, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { doc, collection, serverTimestamp } from 'firebase/firestore';
 
 export default function PractitionerDashboard() {
-  const [practitioner, setPractitioner] = useState(PRACTITIONERS[0]);
+  const { user, isUserLoading } = useUser();
+  const db = useFirestore();
+  
+  const practitionerRef = useMemoFirebase(() => user ? doc(db, 'practitioners', user.uid) : null, [db, user]);
+  const { data: practitioner, isLoading: isPractitionerLoading } = useDoc(practitionerRef);
+  
+  const meetingTypesRef = useMemoFirebase(() => user ? collection(db, 'practitioners', user.uid, 'meetingTypes') : null, [db, user]);
+  const { data: meetingTypes, isLoading: isMeetingsLoading } = useCollection(meetingTypesRef);
+
   const [isGenerating, setIsGenerating] = useState(false);
   const [activeTab, setActiveTab] = useState('profile');
   const [shareUrl, setShareUrl] = useState('');
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    // Construct the full URL on the client side to avoid hydration mismatches
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && user) {
       const baseUrl = window.location.origin;
-      setShareUrl(`${baseUrl}/practitioner/${practitioner.id}`);
+      setShareUrl(`${baseUrl}/practitioner/${user.uid}`);
     }
-  }, [practitioner.id]);
+  }, [user]);
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(shareUrl);
     setCopied(true);
-    toast({ title: "Link copied to clipboard!", description: "You can now share this on your social media." });
+    toast({ title: "Link copied to clipboard!" });
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleGenerateDescription = async (index: number) => {
-    const meeting = practitioner.meetingTypes[index];
-    if (!meeting.name) {
+  const handleGenerateDescription = async (meetingId: string, meetingName: string) => {
+    if (!meetingName) {
       toast({ title: "Please enter a service name first", variant: "destructive" });
       return;
     }
 
     setIsGenerating(true);
-    const description = await getAIDescription(meeting.name);
+    const description = await getAIDescription(meetingName);
     
-    const updatedTypes = [...practitioner.meetingTypes];
-    updatedTypes[index].description = description;
-    setPractitioner({ ...practitioner, meetingTypes: updatedTypes });
+    if (user) {
+      const docRef = doc(db, 'practitioners', user.uid, 'meetingTypes', meetingId);
+      updateDocumentNonBlocking(docRef, { description, updatedAt: serverTimestamp() });
+      toast({ title: "AI Description generated!" });
+    }
     
     setIsGenerating(false);
-    toast({ title: "AI Description generated!" });
   };
 
   const addMeetingType = () => {
-    const newType = {
-      id: `m${Date.now()}`,
+    if (!user || !meetingTypesRef) return;
+    
+    addDocumentNonBlocking(meetingTypesRef, {
       name: 'New Service',
       description: '',
-      price: 100,
-      duration: 60
-    };
-    setPractitioner({
-      ...practitioner,
-      meetingTypes: [...practitioner.meetingTypes, newType]
+      priceAmount: 100,
+      durationMinutes: 60,
+      isActive: true,
+      practitionerId: user.uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
     });
   };
 
   const removeMeetingType = (id: string) => {
-    setPractitioner({
-      ...practitioner,
-      meetingTypes: practitioner.meetingTypes.filter(m => m.id !== id)
-    });
+    if (!user) return;
+    const docRef = doc(db, 'practitioners', user.uid, 'meetingTypes', id);
+    deleteDocumentNonBlocking(docRef);
   };
+
+  const updateProfileField = (field: string, value: any) => {
+    if (practitionerRef) {
+      updateDocumentNonBlocking(practitionerRef, { [field]: value, updatedAt: serverTimestamp() });
+    }
+  };
+
+  const updateMeetingField = (id: string, field: string, value: any) => {
+    if (user) {
+      const docRef = doc(db, 'practitioners', user.uid, 'meetingTypes', id);
+      updateDocumentNonBlocking(docRef, { [field]: value, updatedAt: serverTimestamp() });
+    }
+  };
+
+  if (isUserLoading || isPractitionerLoading) return (
+    <div className="flex flex-col min-h-screen">
+      <Navbar />
+      <div className="flex-grow flex items-center justify-center">
+        <Loader2 className="w-12 h-12 text-accent animate-spin" />
+      </div>
+    </div>
+  );
+
+  if (!user) return (
+    <div className="flex flex-col min-h-screen">
+      <Navbar />
+      <div className="container mx-auto px-4 py-20 text-center space-y-4">
+        <h1 className="text-2xl font-bold">Please sign in to access your dashboard</h1>
+        <Button onClick={() => window.location.href = '/login'} className="bg-primary">Go to Login</Button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="flex flex-col min-h-screen bg-[#F8F8F8]">
@@ -89,7 +130,6 @@ export default function PractitionerDashboard() {
             <Button variant="outline" className="rounded-full">
               <RefreshCw className="w-4 h-4 mr-2" /> Sync Calendar
             </Button>
-            <Button className="rounded-full bg-primary">Save Changes</Button>
           </div>
         </header>
 
@@ -121,26 +161,39 @@ export default function PractitionerDashboard() {
                     <div className="grid md:grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <Label htmlFor="name">Display Name</Label>
-                        <Input id="name" defaultValue={practitioner.name} />
+                        <Input 
+                          id="name" 
+                          defaultValue={practitioner?.name || ''} 
+                          onBlur={(e) => updateProfileField('name', e.target.value)}
+                        />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="title">Professional Title</Label>
-                        <Input id="title" defaultValue={practitioner.title} />
+                        <Input 
+                          id="title" 
+                          defaultValue={practitioner?.title || ''} 
+                          onBlur={(e) => updateProfileField('title', e.target.value)}
+                        />
                       </div>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="bio">Bio</Label>
-                      <Textarea id="bio" rows={6} defaultValue={practitioner.bio} />
+                      <Textarea 
+                        id="bio" 
+                        rows={6} 
+                        defaultValue={practitioner?.bio || ''} 
+                        onBlur={(e) => updateProfileField('bio', e.target.value)}
+                      />
                     </div>
                   </CardContent>
                 </Card>
               </div>
 
               <div className="space-y-6">
-                <Card className="border-secondary/20 bg-secondary/5">
+                <Card className="border-accent/20 bg-accent/5">
                   <CardHeader>
                     <CardTitle className="font-headline text-lg flex items-center gap-2">
-                      <ExternalLink className="w-5 h-5 text-secondary" />
+                      <ExternalLink className="w-5 h-5 text-accent" />
                       Your Booking Link
                     </CardTitle>
                     <CardDescription>
@@ -165,15 +218,12 @@ export default function PractitionerDashboard() {
                     </div>
                     <div className="pt-2">
                       <Button variant="secondary" className="w-full rounded-full" asChild>
-                        <Link href={`/practitioner/${practitioner.id}`} target="_blank">
+                        <Link href={`/practitioner/${user.uid}`} target="_blank">
                           <ExternalLink className="w-4 h-4 mr-2" />
                           View Public Profile
                         </Link>
                       </Button>
                     </div>
-                    <p className="text-[10px] text-muted-foreground text-center">
-                      Tip: Link this in your Instagram, TikTok, or Twitter bio!
-                    </p>
                   </CardContent>
                 </Card>
               </div>
@@ -188,67 +238,73 @@ export default function PractitionerDashboard() {
               </Button>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-6">
-              {practitioner.meetingTypes.map((m, index) => (
-                <Card key={m.id} className="relative overflow-hidden">
-                  <CardHeader className="pb-4">
-                    <div className="flex justify-between items-start">
-                      <div className="space-y-1 w-full mr-8">
-                        <Label>Service Name</Label>
-                        <Input 
-                          defaultValue={m.name} 
-                          onChange={(e) => {
-                            const updated = [...practitioner.meetingTypes];
-                            updated[index].name = e.target.value;
-                            setPractitioner({ ...practitioner, meetingTypes: updated });
-                          }}
-                        />
-                      </div>
-                      <Button variant="ghost" size="icon" className="text-destructive" onClick={() => removeMeetingType(m.id)}>
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-1">
-                        <Label className="flex items-center gap-1"><Clock className="w-3 h-3" /> Duration (min)</Label>
-                        <Input type="number" defaultValue={m.duration} />
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="flex items-center gap-1"><DollarSign className="w-3 h-3" /> Price ($)</Label>
-                        <Input type="number" defaultValue={m.price} />
-                      </div>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <div className="flex justify-between items-center">
-                        <Label>Description</Label>
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          className="text-secondary text-xs h-7 gap-1"
-                          onClick={() => handleGenerateDescription(index)}
-                          disabled={isGenerating}
-                        >
-                          <Sparkles className="w-3 h-3" /> {isGenerating ? 'Generating...' : 'AI Enhance'}
+            {isMeetingsLoading ? (
+              <div className="flex justify-center p-12">
+                <Loader2 className="w-8 h-8 text-accent animate-spin" />
+              </div>
+            ) : (
+              <div className="grid md:grid-cols-2 gap-6">
+                {(meetingTypes || []).map((m: any) => (
+                  <Card key={m.id} className="relative overflow-hidden">
+                    <CardHeader className="pb-4">
+                      <div className="flex justify-between items-start">
+                        <div className="space-y-1 w-full mr-8">
+                          <Label>Service Name</Label>
+                          <Input 
+                            defaultValue={m.name} 
+                            onBlur={(e) => updateMeetingField(m.id, 'name', e.target.value)}
+                          />
+                        </div>
+                        <Button variant="ghost" size="icon" className="text-destructive" onClick={() => removeMeetingType(m.id)}>
+                          <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>
-                      <Textarea 
-                        rows={4} 
-                        placeholder="Explain what clients will gain..." 
-                        value={m.description}
-                        onChange={(e) => {
-                          const updated = [...practitioner.meetingTypes];
-                          updated[index].description = e.target.value;
-                          setPractitioner({ ...practitioner, meetingTypes: updated });
-                        }}
-                      />
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-1">
+                          <Label className="flex items-center gap-1"><Clock className="w-3 h-3" /> Duration (min)</Label>
+                          <Input 
+                            type="number" 
+                            defaultValue={m.durationMinutes} 
+                            onBlur={(e) => updateMeetingField(m.id, 'durationMinutes', parseInt(e.target.value))}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="flex items-center gap-1"><DollarSign className="w-3 h-3" /> Price ($)</Label>
+                          <Input 
+                            type="number" 
+                            defaultValue={m.priceAmount} 
+                            onBlur={(e) => updateMeetingField(m.id, 'priceAmount', parseInt(e.target.value))}
+                          />
+                        </div>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <div className="flex justify-between items-center">
+                          <Label>Description</Label>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="text-secondary text-xs h-7 gap-1"
+                            onClick={() => handleGenerateDescription(m.id, m.name)}
+                            disabled={isGenerating}
+                          >
+                            <Sparkles className="w-3 h-3" /> {isGenerating ? 'Generating...' : 'AI Enhance'}
+                          </Button>
+                        </div>
+                        <Textarea 
+                          rows={4} 
+                          placeholder="Explain what clients will gain..." 
+                          defaultValue={m.description}
+                          onBlur={(e) => updateMeetingField(m.id, 'description', e.target.value)}
+                        />
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="availability" className="space-y-6">
