@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -9,15 +8,33 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Plus, Trash2, Sparkles, RefreshCw, Calendar as CalendarIcon, DollarSign, Clock, LayoutDashboard, UserCircle, Settings } from 'lucide-react';
+import { Plus, Trash2, Sparkles, RefreshCw, Calendar as CalendarIcon, DollarSign, Clock, LayoutDashboard, UserCircle, Settings, Copy, ExternalLink, Check } from 'lucide-react';
 import { PRACTITIONERS } from '@/lib/data';
 import { getAIDescription } from '@/app/actions/booking';
 import { toast } from '@/hooks/use-toast';
+import Link from 'next/link';
 
 export default function PractitionerDashboard() {
   const [practitioner, setPractitioner] = useState(PRACTITIONERS[0]);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [activeTab, setActiveTab] = useState('services');
+  const [activeTab, setActiveTab] = useState('profile');
+  const [shareUrl, setShareUrl] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    // Construct the full URL on the client side to avoid hydration mismatches
+    if (typeof window !== 'undefined') {
+      const baseUrl = window.location.origin;
+      setShareUrl(`${baseUrl}/practitioner/${practitioner.id}`);
+    }
+  }, [practitioner.id]);
+
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText(shareUrl);
+    setCopied(true);
+    toast({ title: "Link copied to clipboard!", description: "You can now share this on your social media." });
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   const handleGenerateDescription = async (index: number) => {
     const meeting = practitioner.meetingTypes[index];
@@ -93,28 +110,74 @@ export default function PractitionerDashboard() {
           </TabsList>
 
           <TabsContent value="profile" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="font-headline">Public Profile Information</CardTitle>
-                <CardDescription>This information will be visible to potential clients.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="grid md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Display Name</Label>
-                    <Input id="name" defaultValue={practitioner.name} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="title">Professional Title</Label>
-                    <Input id="title" defaultValue={practitioner.title} />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="bio">Bio</Label>
-                  <Textarea id="bio" rows={6} defaultValue={practitioner.bio} />
-                </div>
-              </CardContent>
-            </Card>
+            <div className="grid lg:grid-cols-[1fr_400px] gap-6">
+              <div className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="font-headline">Public Profile Information</CardTitle>
+                    <CardDescription>This information will be visible to potential clients.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div className="grid md:grid-cols-2 gap-6">
+                      <div className="space-y-2">
+                        <Label htmlFor="name">Display Name</Label>
+                        <Input id="name" defaultValue={practitioner.name} />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="title">Professional Title</Label>
+                        <Input id="title" defaultValue={practitioner.title} />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="bio">Bio</Label>
+                      <Textarea id="bio" rows={6} defaultValue={practitioner.bio} />
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div className="space-y-6">
+                <Card className="border-secondary/20 bg-secondary/5">
+                  <CardHeader>
+                    <CardTitle className="font-headline text-lg flex items-center gap-2">
+                      <ExternalLink className="w-5 h-5 text-secondary" />
+                      Your Booking Link
+                    </CardTitle>
+                    <CardDescription>
+                      Share this custom link in your social media bio to let clients book with you directly.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex items-center gap-2">
+                      <Input 
+                        value={shareUrl} 
+                        readOnly 
+                        className="bg-white font-mono text-xs h-10" 
+                      />
+                      <Button 
+                        variant="outline" 
+                        size="icon" 
+                        className="h-10 w-10 shrink-0"
+                        onClick={handleCopyLink}
+                      >
+                        {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+                      </Button>
+                    </div>
+                    <div className="pt-2">
+                      <Button variant="secondary" className="w-full rounded-full" asChild>
+                        <Link href={`/practitioner/${practitioner.id}`} target="_blank">
+                          <ExternalLink className="w-4 h-4 mr-2" />
+                          View Public Profile
+                        </Link>
+                      </Button>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground text-center">
+                      Tip: Link this in your Instagram, TikTok, or Twitter bio!
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
           </TabsContent>
 
           <TabsContent value="services" className="space-y-6">
