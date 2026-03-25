@@ -23,11 +23,15 @@ export default function PractitionerProfilePage({ params }: { params: Promise<{ 
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
+    // Defer date initialization and pre-select first service to prevent hydration mismatch and improve UX
     setSelectedDate(new Date());
+    if (practitioner && practitioner.meetingTypes.length > 0) {
+      setSelectedMeetingId(practitioner.meetingTypes[0].id);
+    }
     setIsHydrated(true);
-  }, []);
+  }, [practitioner]);
 
-  if (!practitioner) return <div>Not found</div>;
+  if (!practitioner) return <div className="p-20 text-center">Practitioner not found</div>;
 
   const handleBooking = async () => {
     if (!selectedMeetingId || !selectedDate) {
