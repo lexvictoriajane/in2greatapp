@@ -63,6 +63,36 @@ export default function PractitionerProfilePage({ params }: { params: Promise<{ 
     });
   }, [allSlots, selectedDate]);
 
+  const seedSlotsForTesting = async () => {
+    if (!practitioner) return;
+    
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    for (let i = 0; i < 7; i++) {
+      const date = new Date(today);
+      date.setDate(today.getDate() + i);
+      
+      const times = [10, 13, 15]; // 10 AM, 1 PM, 3 PM
+      times.forEach(hour => {
+        const start = new Date(date);
+        start.setHours(hour, 0, 0, 0);
+        const end = new Date(start);
+        end.setHours(hour + 1, 0, 0, 0);
+        
+        addDocumentNonBlocking(collection(db, 'practitioners', practitioner.id, 'availabilitySlots'), {
+          practitionerId: practitioner.id,
+          startTime: start.toISOString(),
+          endTime: end.toISOString(),
+          isBooked: false,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        });
+      });
+    }
+    toast({ title: "Test slots generated!" });
+  };
+
   if (isPractitionerLoading) return (
     <div className="flex flex-col min-h-screen">
       <Navbar />
@@ -274,8 +304,16 @@ export default function PractitionerProfilePage({ params }: { params: Promise<{ 
                         ))}
                       </div>
                     ) : (
-                      <div className="text-center py-8 bg-muted/20 rounded-2xl border border-dashed text-xs text-muted-foreground italic px-4">
-                        No availability found for this date. Please try another day.
+                      <div className="text-center py-8 bg-muted/20 rounded-2xl border border-dashed text-xs text-muted-foreground italic px-4 flex flex-col items-center gap-3">
+                        <p>Give me available time slots so that I can test booking flow</p>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={seedSlotsForTesting}
+                          className="text-[10px] h-7 px-4 rounded-full border-accent text-accent hover:bg-accent hover:text-white"
+                        >
+                          Generate Test Slots
+                        </Button>
                       </div>
                     )}
                   </div>
