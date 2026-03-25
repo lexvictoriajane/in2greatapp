@@ -19,7 +19,8 @@ import {
   Calendar as CalendarIcon, 
   Wallet, 
   Loader2,
-  Split
+  Split,
+  ExternalLink
 } from 'lucide-react';
 import { 
   BarChart, 
@@ -33,6 +34,7 @@ import {
 } from 'recharts';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
+import Link from 'next/link';
 
 export default function AdminDashboard() {
   const db = useFirestore();
@@ -46,11 +48,9 @@ export default function AdminDashboard() {
   const { data: practitioners, isLoading: isPractitionersLoading } = useCollection(practitionersRef);
 
   // Calculate Financials (Assuming 20/80 split logic)
-  // In a production app, these would come from the PaymentTransaction collection
   const stats = useMemo(() => {
     if (!bookings) return { total: 0, fees: 0, payouts: 0 };
     
-    // For MVP testing, we'll assume a flat $100 per booking if price isn't stored on the booking doc
     const total = bookings.reduce((acc, curr) => acc + (curr.amount || 100), 0);
     const fees = total * 0.2;
     const payouts = total * 0.8;
@@ -122,7 +122,9 @@ export default function AdminDashboard() {
           <Card className="border-none shadow-sm">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium">Total Bookings</CardTitle>
-              <CalendarIcon className="w-4 h-4 text-muted-foreground" />
+              <Link href="/admin/calendar" className="flex items-center gap-1 text-[10px] text-accent hover:underline font-bold">
+                <CalendarIcon className="w-3 h-3" /> Master Calendar
+              </Link>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{bookings?.length || 0}</div>
@@ -189,9 +191,16 @@ export default function AdminDashboard() {
               <CardTitle className="font-headline text-xl">Global Booking Ledger</CardTitle>
               <CardDescription className="text-white/60">Live feed of all transactions across the marketplace.</CardDescription>
             </div>
-            <Button variant="outline" size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
-              CSV Export
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" asChild className="bg-white/10 border-white/20 text-white hover:bg-white/20">
+                <Link href="/admin/calendar" className="flex items-center gap-2">
+                  <CalendarIcon className="w-4 h-4" /> View Calendar
+                </Link>
+              </Button>
+              <Button variant="outline" size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
+                CSV Export
+              </Button>
+            </div>
           </CardHeader>
           <CardContent className="p-0">
             <Table>

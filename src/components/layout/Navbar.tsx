@@ -1,8 +1,7 @@
-
 'use client';
 
 import Link from 'next/link';
-import { LayoutDashboard, User, Search, Menu } from 'lucide-react';
+import { LayoutDashboard, User, Search, Menu, CalendarDays } from 'lucide-react';
 import {
   Sheet,
   SheetContent,
@@ -18,6 +17,7 @@ export function Navbar() {
     { href: "/", label: "Booking", icon: <Search className="w-4 h-4" /> },
     { href: "/practitioner/dashboard", label: "Portal", icon: <User className="w-4 h-4" /> },
     { href: "/admin/dashboard", label: "Admin", icon: <LayoutDashboard className="w-4 h-4" /> },
+    { href: "/admin/calendar", label: "Master Calendar", icon: <CalendarDays className="w-4 h-4" /> },
   ];
 
   return (
