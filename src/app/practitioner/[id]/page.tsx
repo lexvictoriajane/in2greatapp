@@ -1,4 +1,3 @@
-
 'use client';
 
 import { use, useState, useEffect, useMemo } from 'react';
@@ -11,7 +10,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Clock, DollarSign, CalendarCheck, MapPin, Globe, Star, ArrowLeft, Loader2, MessageSquare, ShieldCheck, User } from 'lucide-react';
-import Link from 'link';
+import Link from 'next/link';
 import { toast } from '@/hooks/use-toast';
 import { useDoc, useFirestore, useMemoFirebase, useCollection, useUser, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { doc, collection, serverTimestamp, query, where } from 'firebase/firestore';
