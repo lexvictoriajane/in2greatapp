@@ -1,0 +1,35 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "practitioner-1",
+      "description": "Spiritual guide looking serene",
+      "imageUrl": "https://picsum.photos/seed/practitioner1/400/400",
+      "imageHint": "spiritual guide"
+    },
+    {
+      "id": "practitioner-2",
+      "description": "Wellness coach smiling",
+      "imageUrl": "https://picsum.photos/seed/practitioner2/400/400",
+      "imageHint": "wellness coach"
+    },
+    {
+      "id": "practitioner-3",
+      "description": "Yoga instructor in meditation",
+      "imageUrl": "https://picsum.photos/seed/practitioner3/400/400",
+      "imageHint": "meditation teacher"
+    },
+    {
+      "id": "practitioner-4",
+      "description": "Life coach in a bright office",
+      "imageUrl": "https://picsum.photos/seed/practitioner4/400/400",
+      "imageHint": "life coach"
+    },
+    {
+      "id": "hero-spiritual",
+      "description": "Calm sunset landscape",
+      "imageUrl": "https://picsum.photos/seed/hero/1200/600",
+      "imageHint": "serene landscape"
+    }
+  ]
+}
