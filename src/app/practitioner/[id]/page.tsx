@@ -10,8 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Calendar } from '@/components/ui/calendar';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Clock, DollarSign, CalendarCheck, MapPin, Globe, Star, ArrowLeft, Loader2, MessageSquare, ShieldCheck } from 'lucide-react';
-import Link from 'next/link';
+import { Clock, DollarSign, CalendarCheck, MapPin, Globe, Star, ArrowLeft, Loader2, MessageSquare, ShieldCheck, User } from 'lucide-react';
+import Link from 'link';
 import { toast } from '@/hooks/use-toast';
 import { useDoc, useFirestore, useMemoFirebase, useCollection, useUser, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { doc, collection, serverTimestamp, query, where } from 'firebase/firestore';
@@ -183,7 +183,7 @@ export default function PractitionerProfilePage({ params }: { params: Promise<{ 
             <div className="space-y-12">
               <Card className="border-none shadow-sm p-8 rounded-3xl">
                 <h2 className="font-headline text-2xl font-bold mb-6 text-primary flex items-center gap-2">
-                  <UserCircle className="w-6 h-6 text-accent" />
+                  <User className="w-6 h-6 text-accent" />
                   About the Guide
                 </h2>
                 <div className="prose prose-teal max-w-none text-muted-foreground leading-relaxed">
