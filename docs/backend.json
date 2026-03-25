@@ -1,0 +1,507 @@
+{
+  "entities": {
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a user within the In2Great platform, who can be either a customer, a practitioner, or both. This entity stores common user information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProfile entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address, used for communication and login. (Format: email)",
+          "format": "email"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The user's first name."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The user's last name."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the user profile was created. (Format: date-time)",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the user profile was last updated. (Format: date-time)",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "firstName",
+        "lastName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PractitionerProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PractitionerProfile",
+      "type": "object",
+      "description": "Details specific to a practitioner on the platform, including their professional information and calendar synchronization settings.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PractitionerProfile entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the UserProfile associated with this practitioner. (Relationship: UserProfile 1:1 PractitionerProfile)"
+        },
+        "bio": {
+          "type": "string",
+          "description": "A descriptive biography of the practitioner, detailing their experience and approach."
+        },
+        "specialties": {
+          "type": "array",
+          "description": "A list of specialties or areas of expertise offered by the practitioner.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "profileImageUrl": {
+          "type": "string",
+          "description": "URL to the practitioner's profile image. (Format: uri)",
+          "format": "uri"
+        },
+        "averageRating": {
+          "type": "number",
+          "description": "The average rating received by the practitioner from clients."
+        },
+        "calendarSyncProvider": {
+          "type": "string",
+          "description": "The name of the external calendar provider integrated (e.g., 'Google Calendar', 'Outlook Calendar')."
+        },
+        "externalCalendarId": {
+          "type": "string",
+          "description": "The ID of the practitioner's calendar within the external calendar provider for synchronization purposes."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the practitioner profile was created. (Format: date-time)",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the practitioner profile was last updated. (Format: date-time)",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "bio",
+        "specialties",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MeetingType": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "MeetingType",
+      "type": "object",
+      "description": "Defines a specific service or type of meeting offered by a practitioner, including its duration and pricing.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the MeetingType entity."
+        },
+        "practitionerId": {
+          "type": "string",
+          "description": "Reference to the PractitionerProfile offering this meeting type. (Relationship: PractitionerProfile 1:N MeetingType)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the meeting type (e.g., '30-min Spiritual Reading')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the meeting type, often AI-generated to be compelling."
+        },
+        "durationMinutes": {
+          "type": "number",
+          "description": "The standard duration of the meeting in minutes."
+        },
+        "priceAmount": {
+          "type": "number",
+          "description": "The price of this meeting type."
+        },
+        "priceCurrency": {
+          "type": "string",
+          "description": "The currency for the price (e.g., 'USD')."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates whether this meeting type is currently active and available for booking."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the meeting type was created. (Format: date-time)",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the meeting type was last updated. (Format: date-time)",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "practitionerId",
+        "name",
+        "description",
+        "durationMinutes",
+        "priceAmount",
+        "priceCurrency",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AvailabilitySlot": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AvailabilitySlot",
+      "type": "object",
+      "description": "Represents a specific block of time a practitioner has made available for booking. This is crucial for managing practitioner schedules and preventing double-bookings.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AvailabilitySlot entity."
+        },
+        "practitionerId": {
+          "type": "string",
+          "description": "Reference to the PractitionerProfile who owns this availability slot. (Relationship: PractitionerProfile 1:N AvailabilitySlot)"
+        },
+        "startTime": {
+          "type": "string",
+          "description": "The start date and time of the availability slot. (Format: date-time)",
+          "format": "date-time"
+        },
+        "endTime": {
+          "type": "string",
+          "description": "The end date and time of the availability slot. (Format: date-time)",
+          "format": "date-time"
+        },
+        "isBooked": {
+          "type": "boolean",
+          "description": "Indicates whether this availability slot has been booked by a customer."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the availability slot was created. (Format: date-time)",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the availability slot was last updated. (Format: date-time)",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "practitionerId",
+        "startTime",
+        "endTime",
+        "isBooked",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Booking": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Booking",
+      "type": "object",
+      "description": "Represents a confirmed or requested appointment between a customer and a practitioner for a specific meeting type.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Booking entity."
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Reference to the UserProfile who made the booking. (Relationship: UserProfile 1:N Booking)"
+        },
+        "practitionerId": {
+          "type": "string",
+          "description": "Reference to the PractitionerProfile booked. (Relationship: PractitionerProfile 1:N Booking)"
+        },
+        "meetingTypeId": {
+          "type": "string",
+          "description": "Reference to the MeetingType that was booked. (Relationship: MeetingType 1:1 Booking)"
+        },
+        "availabilitySlotId": {
+          "type": "string",
+          "description": "Reference to the AvailabilitySlot that was consumed by this booking. (Relationship: AvailabilitySlot 1:1 Booking)"
+        },
+        "bookingTime": {
+          "type": "string",
+          "description": "The actual start date and time of the booked meeting. (Format: date-time)",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the booking (e.g., 'pending', 'confirmed', 'cancelled', 'completed')."
+        },
+        "customerNotes": {
+          "type": "string",
+          "description": "Optional notes provided by the customer for the practitioner."
+        },
+        "practitionerNotes": {
+          "type": "string",
+          "description": "Optional internal notes added by the practitioner regarding the booking."
+        },
+        "paymentTransactionId": {
+          "type": "string",
+          "description": "Reference to the PaymentTransaction associated with this booking. (Relationship: Booking 1:1 PaymentTransaction)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the booking was created. (Format: date-time)",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the booking was last updated. (Format: date-time)",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "customerId",
+        "practitionerId",
+        "meetingTypeId",
+        "availabilitySlotId",
+        "bookingTime",
+        "status",
+        "paymentTransactionId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentTransaction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PaymentTransaction",
+      "type": "object",
+      "description": "Records details of a payment made by a customer for a booking, including split payout information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PaymentTransaction entity."
+        },
+        "bookingId": {
+          "type": "string",
+          "description": "Reference to the Booking associated with this payment transaction. (Relationship: Booking 1:1 PaymentTransaction)"
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Reference to the UserProfile who made the payment. (Relationship: UserProfile 1:N PaymentTransaction)"
+        },
+        "practitionerId": {
+          "type": "string",
+          "description": "Reference to the PractitionerProfile receiving the payout from this transaction. (Relationship: PractitionerProfile 1:N PaymentTransaction)"
+        },
+        "amountTotal": {
+          "type": "number",
+          "description": "The total amount paid by the customer for the booking."
+        },
+        "currency": {
+          "type": "string",
+          "description": "The currency of the transaction (e.g., 'USD')."
+        },
+        "marketplaceFeeAmount": {
+          "type": "number",
+          "description": "The amount retained by the marketplace (20% share)."
+        },
+        "practitionerPayoutAmount": {
+          "type": "number",
+          "description": "The amount paid out to the practitioner (80% share)."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the payment transaction (e.g., 'initiated', 'succeeded', 'failed', 'refunded')."
+        },
+        "stripeChargeId": {
+          "type": "string",
+          "description": "The unique identifier for the charge in Stripe."
+        },
+        "stripePayoutId": {
+          "type": "string",
+          "description": "The unique identifier for the payout to the practitioner in Stripe, if applicable."
+        },
+        "paidAt": {
+          "type": "string",
+          "description": "Timestamp when the payment was successfully processed. (Format: date-time)",
+          "format": "date-time"
+        },
+        "payoutInitiatedAt": {
+          "type": "string",
+          "description": "Timestamp when the payout to the practitioner was initiated. (Format: date-time)",
+          "format": "date-time"
+        },
+        "payoutCompletedAt": {
+          "type": "string",
+          "description": "Timestamp when the payout to the practitioner was completed. (Format: date-time)",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the payment transaction record was created. (Format: date-time)",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the payment transaction record was last updated. (Format: date-time)",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "bookingId",
+        "customerId",
+        "practitionerId",
+        "amountTotal",
+        "currency",
+        "marketplaceFeeAmount",
+        "practitionerPayoutAmount",
+        "status",
+        "stripeChargeId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores user profiles. The document ID `{userId}` corresponds to the Firebase Authentication UID, making it the canonical source for user data and authorization. Access: Read/write by the user themselves (`request.auth.uid == userId`)."
+        }
+      },
+      {
+        "path": "/practitioners/{practitionerId}",
+        "definition": {
+          "entityName": "PractitionerProfile",
+          "schema": {
+            "$ref": "#/backend/entities/PractitionerProfile"
+          },
+          "description": "Stores professional profiles for practitioners. The document ID `{practitionerId}` corresponds to the `userId` of the practitioner. Includes denormalized 'userId' field for authorization independence, linking directly to the practitioner's UserProfile. Access: Read by anyone, write by the practitioner themselves (`request.auth.uid == practitionerId`).",
+          "params": [
+            {
+              "name": "practitionerId",
+              "description": "The unique ID of the practitioner, which is also their Firebase Authentication UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/practitioners/{practitionerId}/meetingTypes/{meetingTypeId}",
+        "definition": {
+          "entityName": "MeetingType",
+          "schema": {
+            "$ref": "#/backend/entities/MeetingType"
+          },
+          "description": "Stores specific service offerings (meeting types) by a practitioner. This subcollection is inherently owned by the parent `practitionerId`. Includes denormalized 'practitionerId' field for authorization independence and simplified rules. Access: Read by anyone, write by the practitioner themselves (`request.auth.uid == practitionerId`).",
+          "params": [
+            {
+              "name": "practitionerId",
+              "description": "The unique ID of the practitioner, corresponding to the parent PractitionerProfile."
+            },
+            {
+              "name": "meetingTypeId",
+              "description": "The unique ID of the specific meeting type."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/practitioners/{practitionerId}/availabilitySlots/{availabilitySlotId}",
+        "definition": {
+          "entityName": "AvailabilitySlot",
+          "schema": {
+            "$ref": "#/backend/entities/AvailabilitySlot"
+          },
+          "description": "Manages specific time slots a practitioner makes available for booking. This subcollection is inherently owned by the parent `practitionerId`. Includes denormalized 'practitionerId' field for authorization independence and simplified rules. Access: Read by anyone (especially `isBooked == false`), write by the practitioner themselves (`request.auth.uid == practitionerId`).",
+          "params": [
+            {
+              "name": "practitionerId",
+              "description": "The unique ID of the practitioner, corresponding to the parent PractitionerProfile."
+            },
+            {
+              "name": "availabilitySlotId",
+              "description": "The unique ID of the specific availability slot."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/bookings/{bookingId}",
+        "definition": {
+          "entityName": "Booking",
+          "schema": {
+            "$ref": "#/backend/entities/Booking"
+          },
+          "description": "Stores all booking records. Includes denormalized 'customerId' and 'practitionerId' fields for authorization independence, allowing direct access rules for both involved parties and simplifying admin queries. Access: Read/write by the `customerId` or `practitionerId` involved, and by platform administrators.",
+          "params": [
+            {
+              "name": "bookingId",
+              "description": "The unique ID of the booking."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/paymentTransactions/{paymentTransactionId}",
+        "definition": {
+          "entityName": "PaymentTransaction",
+          "schema": {
+            "$ref": "#/backend/entities/PaymentTransaction"
+          },
+          "description": "Records details of all payment transactions. Includes denormalized 'customerId' and 'practitionerId' fields for authorization independence, allowing direct access rules for both involved parties and simplifying admin queries. Access: Read/write by the `customerId` or `practitionerId` involved, and by platform administrators.",
+          "params": [
+            {
+              "name": "paymentTransactionId",
+              "description": "The unique ID of the payment transaction."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/admin_roles/{adminId}",
+        "definition": {
+          "entityName": "AdminRole",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "A collection used for database-backed access control (DBAC) to signify platform administrators. The document ID `{adminId}` corresponds to the Firebase Authentication UID of the administrator. Its mere existence grants administrative privileges. Access: Read by anyone (for rules checking), write by other administrators.",
+          "params": [
+            {
+              "name": "adminId",
+              "description": "The unique ID of the administrator, which is their Firebase Authentication UID."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The proposed Firestore structure prioritizes secure, scalable, and debuggable access control by strictly adhering to the core design principles. \n\n**Authorization Independence via Denormalization:** This is achieved by embedding direct authorization context within each document or its path. For instance:\n*   `MeetingType` and `AvailabilitySlot` documents are subcollections under `/practitioners/{practitionerId}`, ensuring that `practitionerId` is inherently part of their path. Additionally, `practitionerId` is explicitly denormalized into these documents. This means security rules for these entities can directly check `request.auth.uid == practitionerId` (from the path or document field) without requiring expensive and insecure `get()` calls to a parent `PractitionerProfile` document.\n*   `Booking` and `PaymentTransaction` documents, which involve both a customer and a practitioner, explicitly denormalize `customerId` and `practitionerId` fields within themselves. This allows security rules to authorize access (read/write) if `request.auth.uid` matches either the `customerId` or the `practitionerId` without any hierarchical lookups.\n\n**Support for Query-Able Access Patterns (QAPs):** The structure is designed to enable secure and efficient `list` operations (queries) without rules acting as filters. This is achieved through:\n*   **Structural Segregation:** Data with different security postures is separated. For example, `UserProfile` for general user info, `PractitionerProfile` for public practitioner details, and then nested data like `MeetingType` and `AvailabilitySlot` specific to a practitioner. \n*   **Path-Based Ownership:** For entities like `MeetingType` and `AvailabilitySlot`, placing them under `/practitioners/{practitionerId}/...` immediately limits the scope of queries for customers (who query for a specific practitioner's offerings) and practitioners (who manage their own). Rules can then easily enforce `request.auth.uid == practitionerId` for write operations on a practitioner's own subcollections.\n*   **Explicit Denormalization for Global Collections:** `bookings` and `paymentTransactions` are top-level collections, but each document contains `customerId` and `practitionerId`. This allows customers to query *their own* bookings/payments (`/bookings?customerId=request.auth.uid`) and practitioners to query *their own* bookings/payments (`/bookings?practitionerId=request.auth.uid`), with rules directly verifying these fields. For public browsing, such as a customer viewing available slots, a query like `/practitioners/{practitionerId}/availabilitySlots?isBooked=false` can be performed, and security rules will enforce `isBooked == false` and that the `practitionerId` in the path matches the data, without needing to verify complex parent relationships.\n*   **Admin Roles:** A dedicated top-level collection `/admin_roles/{adminId}` provides a clear and efficient way to check for administrative privileges using `exists()` in rules, adhering to the DBAC principle.\n\n**Addressing User Request ('Practitioner changes hours, booking page updates right away?'):** Yes, the design inherently supports this. When a practitioner updates their hours, they modify `AvailabilitySlot` documents located at `/practitioners/{practitionerId}/availabilitySlots/{availabilitySlotId}`. Customer-facing booking pages that query for a practitioner's availability will read directly from this same location. Firestore's real-time capabilities (if listeners are used) or immediate subsequent queries will reflect these changes instantaneously because the authoritative data is updated directly and is immediately queryable by its relevant keys/paths. There are no layers of dependent data or `get()` calls that would introduce latency or complexity in propagating these critical schedule changes."
+  }
+}
