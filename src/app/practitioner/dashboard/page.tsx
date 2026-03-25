@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -43,6 +42,9 @@ export default function PractitionerDashboard() {
   const practitionerRef = useMemoFirebase(() => user ? doc(db, 'practitioners', user.uid) : null, [db, user]);
   const { data: practitioner, isLoading: isPractitionerLoading } = useDoc(practitionerRef);
   
+  const meetingTypesRef = useMemoFirebase(() => user ? collection(db, 'practitioners', user.uid, 'meetingTypes') : null, [db, user]);
+  const { data: meetingTypes, isLoading: isMeetingsLoading } = useCollection(meetingTypesRef);
+
   // Auto-create profile if it doesn't exist
   useEffect(() => {
     if (user && !practitioner && !isPractitionerLoading && practitionerRef) {
@@ -59,8 +61,21 @@ export default function PractitionerDashboard() {
     }
   }, [user, practitioner, isPractitionerLoading, practitionerRef]);
 
-  const meetingTypesRef = useMemoFirebase(() => user ? collection(db, 'practitioners', user.uid, 'meetingTypes') : null, [db, user]);
-  const { data: meetingTypes, isLoading: isMeetingsLoading } = useCollection(meetingTypesRef);
+  // Seed a default 60-minute service for $100 if none exist
+  useEffect(() => {
+    if (user && meetingTypes && meetingTypes.length === 0 && !isMeetingsLoading && meetingTypesRef) {
+      addDocumentNonBlocking(meetingTypesRef, {
+        name: 'Spiritual Guidance Session',
+        description: 'A deep dive into your spiritual journey and personal growth.',
+        priceAmount: 100,
+        durationMinutes: 60,
+        isActive: true,
+        practitionerId: user.uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    }
+  }, [user, meetingTypes, isMeetingsLoading, meetingTypesRef]);
 
   const [isGenerating, setIsGenerating] = useState(false);
   const [activeTab, setActiveTab] = useState('profile');
