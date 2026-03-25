@@ -1,9 +1,23 @@
 'use client';
 
 import Link from 'next/link';
-import { Compass, LayoutDashboard, User, Search } from 'lucide-react';
+import { Compass, LayoutDashboard, User, Search, Menu } from 'lucide-react';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { Button } from '@/components/ui/button';
 
 export function Navbar() {
+  const navLinks = [
+    { href: "/", label: "Booking", icon: <Search className="w-4 h-4" /> },
+    { href: "/practitioner/dashboard", label: "Portal", icon: <User className="w-4 h-4" /> },
+    { href: "/admin/dashboard", label: "Admin", icon: <LayoutDashboard className="w-4 h-4" /> },
+  ];
+
   return (
     <nav className="border-b bg-primary text-primary-foreground sticky top-0 z-50">
       <div className="container mx-auto px-4 h-14 flex items-center justify-between">
@@ -11,23 +25,52 @@ export function Navbar() {
           <div className="bg-accent w-7 h-7 rounded-full flex items-center justify-center">
             <Compass className="text-primary w-4 h-4" />
           </div>
-          <span className="font-headline text-lg font-bold tracking-tight">In2Great</span>
+          <span className="font-headline text-lg font-bold tracking-tight text-white">In2Great</span>
         </Link>
 
+        {/* Desktop Navigation */}
         <div className="hidden md:flex items-center gap-6">
-          <Link href="/" className="text-xs font-medium hover:text-accent transition-colors flex items-center gap-1">
-            <Search className="w-3.5 h-3.5" /> Booking
-          </Link>
-          <Link href="/practitioner/dashboard" className="text-xs font-medium hover:text-accent transition-colors flex items-center gap-1">
-            <User className="w-3.5 h-3.5" /> Portal
-          </Link>
-          <Link href="/admin/dashboard" className="text-xs font-medium hover:text-accent transition-colors flex items-center gap-1">
-            <LayoutDashboard className="w-3.5 h-3.5" /> Admin
-          </Link>
+          {navLinks.map((link) => (
+            <Link 
+              key={link.href}
+              href={link.href} 
+              className="text-xs font-medium hover:text-accent transition-colors flex items-center gap-1.5"
+            >
+              {link.icon} {link.label}
+            </Link>
+          ))}
         </div>
 
-        {/* Right side spacer to keep layout balanced if needed, or simply empty */}
-        <div className="w-10 md:hidden" />
+        {/* Mobile Navigation */}
+        <div className="md:hidden">
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="text-white hover:bg-white/10">
+                <Menu className="w-6 h-6" />
+                <span className="sr-only">Toggle menu</span>
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="bg-primary text-white border-white/10 w-[280px]">
+              <SheetHeader className="text-left border-b border-white/10 pb-4 mb-4">
+                <SheetTitle className="text-white font-headline flex items-center gap-2">
+                  <Compass className="text-accent w-5 h-5" /> In2Great Menu
+                </SheetTitle>
+              </SheetHeader>
+              <div className="flex flex-col gap-4">
+                {navLinks.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="flex items-center gap-3 py-2 text-lg font-medium hover:text-accent transition-colors"
+                  >
+                    <span className="text-accent">{link.icon}</span>
+                    {link.label}
+                  </Link>
+                ))}
+              </div>
+            </SheetContent>
+          </Sheet>
+        </div>
       </div>
     </nav>
   );
