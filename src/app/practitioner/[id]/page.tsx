@@ -23,8 +23,12 @@ export default function PractitionerProfilePage({ params }: { params: Promise<{ 
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
-    // Defer date initialization and pre-select first service to prevent hydration mismatch and improve UX
-    setSelectedDate(new Date());
+    // Initialize with today at midnight to match calendar selection format
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    setSelectedDate(today);
+
+    // Pre-select the first service automatically
     if (practitioner && practitioner.meetingTypes.length > 0) {
       setSelectedMeetingId(practitioner.meetingTypes[0].id);
     }
@@ -160,7 +164,7 @@ export default function PractitionerProfilePage({ params }: { params: Promise<{ 
                     <Calendar 
                       mode="single"
                       selected={selectedDate}
-                      onSelect={setSelectedDate}
+                      onSelect={(date) => date && setSelectedDate(date)}
                       className="rounded-md border shadow-none"
                     />
                   </div>
@@ -168,7 +172,9 @@ export default function PractitionerProfilePage({ params }: { params: Promise<{ 
                   <div className="space-y-4">
                     <div className="flex justify-between items-center text-sm border-b pb-2">
                       <span className="text-muted-foreground">Session</span>
-                      <span className="font-semibold">{selectedMeeting ? selectedMeeting.name : 'Not selected'}</span>
+                      <span className="font-semibold">
+                        {isHydrated && selectedMeeting ? selectedMeeting.name : 'Not selected'}
+                      </span>
                     </div>
                     <div className="flex justify-between items-center text-sm border-b pb-2">
                       <span className="text-muted-foreground">Date</span>
@@ -179,7 +185,7 @@ export default function PractitionerProfilePage({ params }: { params: Promise<{ 
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-muted-foreground font-bold">Total Due</span>
                       <span className="text-2xl font-headline font-bold text-primary">
-                        ${selectedMeeting ? selectedMeeting.price : '0'}
+                        ${isHydrated && selectedMeeting ? selectedMeeting.price : '0'}
                       </span>
                     </div>
                   </div>
@@ -187,7 +193,7 @@ export default function PractitionerProfilePage({ params }: { params: Promise<{ 
                 <div className="p-6 pt-0">
                   <Button 
                     className="w-full bg-secondary hover:bg-secondary/90 text-lg h-12 rounded-full font-bold shadow-lg shadow-secondary/20"
-                    disabled={!selectedMeetingId || !selectedDate || isBooking}
+                    disabled={!isHydrated || !selectedMeetingId || !selectedDate || isBooking}
                     onClick={handleBooking}
                   >
                     {isBooking ? 'Processing...' : (
