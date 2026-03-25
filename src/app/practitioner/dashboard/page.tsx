@@ -13,16 +13,52 @@ import { Plus, Trash2, Sparkles, RefreshCw, Calendar as CalendarIcon, DollarSign
 import { getAIDescription } from '@/app/actions/booking';
 import { toast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase, updateDocumentNonBlocking, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { 
+  useUser, 
+  useFirestore, 
+  useAuth,
+  useDoc, 
+  useCollection, 
+  useMemoFirebase, 
+  updateDocumentNonBlocking, 
+  addDocumentNonBlocking, 
+  deleteDocumentNonBlocking,
+  initiateAnonymousSignIn,
+  setDocumentNonBlocking
+} from '@/firebase';
 import { doc, collection, serverTimestamp } from 'firebase/firestore';
 
 export default function PractitionerDashboard() {
   const { user, isUserLoading } = useUser();
+  const auth = useAuth();
   const db = useFirestore();
   
+  // Auto-login for testing
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      initiateAnonymousSignIn(auth);
+    }
+  }, [user, isUserLoading, auth]);
+
   const practitionerRef = useMemoFirebase(() => user ? doc(db, 'practitioners', user.uid) : null, [db, user]);
   const { data: practitioner, isLoading: isPractitionerLoading } = useDoc(practitionerRef);
   
+  // Auto-create profile if it doesn't exist
+  useEffect(() => {
+    if (user && !practitioner && !isPractitionerLoading && practitionerRef) {
+      setDocumentNonBlocking(practitionerRef, {
+        id: user.uid,
+        userId: user.uid,
+        name: 'New Practitioner',
+        title: 'Spiritual Guide',
+        bio: 'Welcome to my profile. I am here to help you on your journey.',
+        specialties: ['Spiritual Guidance'],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+    }
+  }, [user, practitioner, isPractitionerLoading, practitionerRef]);
+
   const meetingTypesRef = useMemoFirebase(() => user ? collection(db, 'practitioners', user.uid, 'meetingTypes') : null, [db, user]);
   const { data: meetingTypes, isLoading: isMeetingsLoading } = useCollection(meetingTypesRef);
 
@@ -97,21 +133,12 @@ export default function PractitionerDashboard() {
     }
   };
 
-  if (isUserLoading || isPractitionerLoading) return (
+  if (isUserLoading || isPractitionerLoading || (!user && !isUserLoading)) return (
     <div className="flex flex-col min-h-screen">
       <Navbar />
-      <div className="flex-grow flex items-center justify-center">
+      <div className="flex-grow flex flex-col items-center justify-center gap-4">
         <Loader2 className="w-12 h-12 text-accent animate-spin" />
-      </div>
-    </div>
-  );
-
-  if (!user) return (
-    <div className="flex flex-col min-h-screen">
-      <Navbar />
-      <div className="container mx-auto px-4 py-20 text-center space-y-4">
-        <h1 className="text-2xl font-bold">Please sign in to access your dashboard</h1>
-        <Button onClick={() => window.location.href = '/login'} className="bg-primary">Go to Login</Button>
+        <p className="text-muted-foreground animate-pulse font-medium">Setting up your secure session...</p>
       </div>
     </div>
   );
@@ -218,7 +245,7 @@ export default function PractitionerDashboard() {
                     </div>
                     <div className="pt-2">
                       <Button variant="secondary" className="w-full rounded-full" asChild>
-                        <Link href={`/practitioner/${user.uid}`} target="_blank">
+                        <Link href={`/practitioner/${user?.uid}`} target="_blank">
                           <ExternalLink className="w-4 h-4 mr-2" />
                           View Public Profile
                         </Link>
