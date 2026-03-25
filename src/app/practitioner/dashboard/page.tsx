@@ -44,7 +44,7 @@ import {
   initiateAnonymousSignIn,
   setDocumentNonBlocking
 } from '@/firebase';
-import { doc, collection, serverTimestamp, query, where, writeBatch, getDocs } from 'firebase/firestore';
+import { doc, collection, serverTimestamp, query, where, getDocs } from 'firebase/firestore';
 import { Badge } from '@/components/ui/badge';
 import { 
   Table, 
@@ -95,38 +95,7 @@ export default function PractitionerDashboard() {
     });
   }, [bookingsData]);
 
-  // Auto-setup logic
-  useEffect(() => {
-    if (user && !practitioner && !isPractitionerLoading && practitionerRef) {
-      setDocumentNonBlocking(practitionerRef, {
-        id: user.uid,
-        userId: user.uid,
-        name: 'New Practitioner',
-        title: 'Spiritual Guide',
-        bio: 'Welcome to my profile.',
-        specialties: ['Spiritual Guidance'],
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      }, { merge: true });
-    }
-  }, [user, practitioner, isPractitionerLoading, practitionerRef]);
-
-  useEffect(() => {
-    if (user && meetingTypes && meetingTypes.length === 0 && !isMeetingsLoading && meetingTypesRef) {
-      addDocumentNonBlocking(meetingTypesRef, {
-        name: 'Spiritual Guidance Session',
-        description: 'A deep dive into your spiritual journey.',
-        priceAmount: 100,
-        durationMinutes: 60,
-        isActive: true,
-        practitionerId: user.uid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      });
-    }
-  }, [user, meetingTypes, isMeetingsLoading, meetingTypesRef]);
-
-  // Seed availability slots for testing
+  // Seed availability slots function
   const seedSlots = async () => {
     if (!user || !db) return;
     
@@ -165,7 +134,45 @@ export default function PractitionerDashboard() {
     toast({ title: "Availability slots generated for testing!" });
   };
 
-  const [isGenerating, setIsGenerating] = useState(false);
+  // Auto-setup logic for Practitioner Profile
+  useEffect(() => {
+    if (user && !practitioner && !isPractitionerLoading && practitionerRef) {
+      setDocumentNonBlocking(practitionerRef, {
+        id: user.uid,
+        userId: user.uid,
+        name: 'New Practitioner',
+        title: 'Spiritual Guide',
+        bio: 'Welcome to my profile. I am here to help you on your journey.',
+        specialties: ['Spiritual Guidance'],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+    }
+  }, [user, practitioner, isPractitionerLoading, practitionerRef]);
+
+  // Auto-setup logic for Meeting Types
+  useEffect(() => {
+    if (user && meetingTypes && meetingTypes.length === 0 && !isMeetingsLoading && meetingTypesRef) {
+      addDocumentNonBlocking(meetingTypesRef, {
+        name: 'Spiritual Guidance Session',
+        description: 'A deep dive into your spiritual journey and personal growth.',
+        priceAmount: 100,
+        durationMinutes: 60,
+        isActive: true,
+        practitionerId: user.uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    }
+  }, [user, meetingTypes, isMeetingsLoading, meetingTypesRef]);
+
+  // Auto-seed slots if none exist
+  useEffect(() => {
+    if (user && slots && slots.length === 0 && !isSlotsLoading) {
+      seedSlots();
+    }
+  }, [user, slots, isSlotsLoading]);
+
   const [activeTab, setActiveTab] = useState('profile');
   const [shareUrl, setShareUrl] = useState('');
 
@@ -193,102 +200,126 @@ export default function PractitionerDashboard() {
       <main className="container mx-auto px-4 py-12">
         <header className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="font-headline text-3xl font-bold">Guide Dashboard</h1>
-            <p className="text-muted-foreground">Manage your journey as a practitioner.</p>
+            <h1 className="font-headline text-3xl font-bold text-primary">Guide Dashboard</h1>
+            <p className="text-muted-foreground">Manage your sessions, availability, and profile.</p>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" className="rounded-full" onClick={seedSlots}>
-              <CalendarDays className="w-4 h-4 mr-2" /> Seed Test Slots
+            <Button variant="outline" className="rounded-full border-primary/20 text-primary hover:bg-primary/5" onClick={seedSlots}>
+              <CalendarDays className="w-4 h-4 mr-2" /> Reset Test Slots
             </Button>
           </div>
         </header>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
-          <TabsList className="bg-white border p-1 rounded-full w-full max-w-4xl mx-auto flex">
-            <TabsTrigger value="profile" className="flex-1 rounded-full">Profile</TabsTrigger>
-            <TabsTrigger value="services" className="flex-1 rounded-full">Services</TabsTrigger>
-            <TabsTrigger value="appointments" className="flex-1 rounded-full">Appointments</TabsTrigger>
-            <TabsTrigger value="availability" className="flex-1 rounded-full">Availability</TabsTrigger>
+          <TabsList className="bg-white border p-1 rounded-full w-full max-w-4xl mx-auto flex shadow-sm">
+            <TabsTrigger value="profile" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white">Profile</TabsTrigger>
+            <TabsTrigger value="services" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white">Services</TabsTrigger>
+            <TabsTrigger value="appointments" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white">Appointments</TabsTrigger>
+            <TabsTrigger value="availability" className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-white">Availability</TabsTrigger>
           </TabsList>
 
           <TabsContent value="profile" className="space-y-6">
-            <Card>
+            <Card className="border-none shadow-sm">
               <CardHeader>
-                <CardTitle className="font-headline">Bio & Details</CardTitle>
+                <CardTitle className="font-headline text-xl text-primary">Bio & Professional Details</CardTitle>
+                <CardDescription>This information is visible to clients on your public booking page.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="space-y-2">
-                  <Label>Professional Title</Label>
-                  <Input defaultValue={practitioner?.title || ''} onBlur={(e) => updateDocumentNonBlocking(practitionerRef!, { title: e.target.value })} />
+                  <Label className="text-sm font-semibold">Professional Title</Label>
+                  <Input 
+                    defaultValue={practitioner?.title || ''} 
+                    onBlur={(e) => updateDocumentNonBlocking(practitionerRef!, { title: e.target.value, updatedAt: serverTimestamp() })}
+                    placeholder="e.g. Spiritual Guide, Life Coach"
+                  />
                 </div>
                 <div className="space-y-2">
-                  <Label>About You</Label>
-                  <Textarea rows={6} defaultValue={practitioner?.bio || ''} onBlur={(e) => updateDocumentNonBlocking(practitionerRef!, { bio: e.target.value })} />
+                  <Label className="text-sm font-semibold">About You</Label>
+                  <Textarea 
+                    rows={6} 
+                    defaultValue={practitioner?.bio || ''} 
+                    onBlur={(e) => updateDocumentNonBlocking(practitionerRef!, { bio: e.target.value, updatedAt: serverTimestamp() })}
+                    placeholder="Describe your background, approach, and how you help clients..."
+                  />
                 </div>
               </CardContent>
             </Card>
             
-            <Card className="border-accent/20 bg-accent/5">
+            <Card className="border-accent/20 bg-accent/5 shadow-none">
               <CardHeader>
-                <CardTitle className="text-sm">Your Public Page</CardTitle>
+                <CardTitle className="text-sm font-bold text-accent uppercase tracking-wider">Your Public Booking Link</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="flex items-center gap-2">
-                  <Input value={shareUrl} readOnly className="bg-white" />
-                  <Button asChild variant="secondary">
+                  <Input value={shareUrl} readOnly className="bg-white border-accent/20" />
+                  <Button asChild variant="secondary" className="bg-accent hover:bg-accent/90 text-white">
                     <Link href={`/practitioner/${user?.uid}`} target="_blank"><ExternalLink className="w-4 h-4" /></Link>
                   </Button>
                 </div>
+                <p className="text-xs text-muted-foreground mt-2 italic">Share this link with your clients to allow them to book sessions.</p>
               </CardContent>
             </Card>
           </TabsContent>
 
           <TabsContent value="services" className="space-y-6">
-            <div className="grid md:grid-cols-2 gap-6">
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {(meetingTypes || []).map((m: any) => (
-                <Card key={m.id}>
+                <Card key={m.id} className="border-none shadow-sm hover:shadow-md transition-shadow">
                   <CardHeader>
-                    <CardTitle className="text-lg">{m.name}</CardTitle>
-                    <CardDescription>${m.priceAmount} / {m.durationMinutes} min</CardDescription>
+                    <CardTitle className="text-lg font-headline text-primary">{m.name}</CardTitle>
+                    <div className="flex items-center gap-4 mt-1 text-sm font-semibold text-secondary">
+                       <span className="flex items-center gap-1"><DollarSign className="w-3 h-3" /> {m.priceAmount}</span>
+                       <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {m.durationMinutes} min</span>
+                    </div>
                   </CardHeader>
                   <CardContent>
-                    <p className="text-sm text-muted-foreground">{m.description}</p>
+                    <p className="text-sm text-muted-foreground line-clamp-3">{m.description}</p>
                   </CardContent>
                 </Card>
               ))}
-              <Button variant="outline" className="h-full border-dashed py-12 flex flex-col gap-2">
-                <Plus className="w-8 h-8 opacity-50" />
-                <span>Add Service</span>
+              <Button variant="outline" className="h-full border-dashed border-2 py-12 flex flex-col gap-2 bg-transparent hover:bg-primary/5 hover:border-primary/40 transition-all">
+                <Plus className="w-8 h-8 text-primary/40" />
+                <span className="font-semibold text-primary/60">Add New Service</span>
               </Button>
             </div>
           </TabsContent>
 
           <TabsContent value="appointments" className="space-y-6">
-            <Card>
+            <Card className="border-none shadow-sm">
               <CardContent className="pt-6">
                 {!bookings || bookings.length === 0 ? (
-                  <div className="text-center py-20 text-muted-foreground">No sessions scheduled yet.</div>
+                  <div className="text-center py-20">
+                    <div className="bg-muted w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4">
+                      <CalendarCheck className="w-6 h-6 text-muted-foreground" />
+                    </div>
+                    <h3 className="text-lg font-bold text-primary">No upcoming sessions</h3>
+                    <p className="text-muted-foreground">Once a client books with you, it will appear here.</p>
+                  </div>
                 ) : (
                   <Table>
                     <TableHeader>
                       <TableRow>
                         <TableHead>Date & Time</TableHead>
-                        <TableHead>Client ID</TableHead>
+                        <TableHead>Client</TableHead>
                         <TableHead>Service</TableHead>
-                        <TableHead>Notes</TableHead>
+                        <TableHead>Client Notes</TableHead>
                         <TableHead>Status</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {bookings.map((b: any) => (
                         <TableRow key={b.id}>
-                          <TableCell className="font-medium">
+                          <TableCell className="font-semibold">
                             {b.bookingTime ? new Date(b.bookingTime).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'N/A'}
                           </TableCell>
-                          <TableCell className="font-mono text-xs">{b.customerId.slice(0, 8)}...</TableCell>
-                          <TableCell>{meetingTypes?.find(m => m.id === b.meetingTypeId)?.name || 'Service'}</TableCell>
-                          <TableCell className="max-w-[200px] truncate">{b.customerNotes || '-'}</TableCell>
-                          <TableCell><Badge>{b.status}</Badge></TableCell>
+                          <TableCell className="text-sm">Client {b.customerId.slice(0, 5)}</TableCell>
+                          <TableCell className="font-medium text-secondary">{meetingTypes?.find(m => m.id === b.meetingTypeId)?.name || 'Service'}</TableCell>
+                          <TableCell className="max-w-[200px] truncate text-xs text-muted-foreground italic">
+                            {b.customerNotes ? `"${b.customerNotes}"` : '-'}
+                          </TableCell>
+                          <TableCell>
+                            <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-none capitalize">{b.status}</Badge>
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -299,27 +330,32 @@ export default function PractitionerDashboard() {
           </TabsContent>
 
           <TabsContent value="availability" className="space-y-6">
-            <Card>
+            <Card className="border-none shadow-sm">
               <CardHeader>
-                <CardTitle>Active Slots</CardTitle>
-                <CardDescription>Manage the specific blocks of time clients can book.</CardDescription>
+                <CardTitle className="font-headline text-xl text-primary">Manage Availability</CardTitle>
+                <CardDescription>Individual time slots that are open for client booking.</CardDescription>
               </CardHeader>
               <CardContent>
                 {isSlotsLoading ? (
-                  <Loader2 className="w-6 h-6 animate-spin mx-auto" />
+                  <div className="flex justify-center py-10"><Loader2 className="w-8 h-8 animate-spin text-accent" /></div>
                 ) : !slots || slots.length === 0 ? (
-                  <div className="text-center py-10 text-muted-foreground">
-                    No individual slots defined. Use "Seed Test Slots" to populate some.
+                  <div className="text-center py-20 bg-muted/20 rounded-xl border border-dashed">
+                    <p className="text-muted-foreground mb-4">You have no active slots.</p>
+                    <Button variant="secondary" onClick={seedSlots}>Create Test Slots</Button>
                   </div>
                 ) : (
-                  <div className="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
                     {slots.sort((a,b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime()).map((slot: any) => (
-                      <div key={slot.id} className={`p-3 border rounded-lg text-xs ${slot.isBooked ? 'bg-muted opacity-50' : 'bg-white'}`}>
-                        <div className="font-bold">{new Date(slot.startTime).toLocaleDateString()}</div>
-                        <div className="text-muted-foreground">
+                      <div key={slot.id} className={`p-4 border rounded-xl shadow-sm transition-all ${slot.isBooked ? 'bg-muted/50 opacity-40' : 'bg-white hover:border-accent'}`}>
+                        <div className="font-bold text-xs text-primary">{new Date(slot.startTime).toLocaleDateString([], { month: 'short', day: 'numeric' })}</div>
+                        <div className="text-secondary font-medium mt-1">
                           {new Date(slot.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </div>
-                        {slot.isBooked && <Badge variant="secondary" className="mt-2 w-full justify-center">Booked</Badge>}
+                        {slot.isBooked ? (
+                          <Badge variant="secondary" className="mt-3 w-full justify-center text-[10px]">Booked</Badge>
+                        ) : (
+                          <Badge variant="outline" className="mt-3 w-full justify-center text-[10px] border-accent/30 text-accent">Available</Badge>
+                        )}
                       </div>
                     ))}
                   </div>
