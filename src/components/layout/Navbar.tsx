@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { Compass, LayoutDashboard, User, Search } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 
 export function Navbar() {
   return (
@@ -27,11 +26,8 @@ export function Navbar() {
           </Link>
         </div>
 
-        <div className="flex items-center gap-3">
-          <Button variant="secondary" size="sm" className="h-8 text-xs rounded-full" asChild>
-            <Link href="/">Booking Home</Link>
-          </Button>
-        </div>
+        {/* Right side spacer to keep layout balanced if needed, or simply empty */}
+        <div className="w-10 md:hidden" />
       </div>
     </nav>
   );
