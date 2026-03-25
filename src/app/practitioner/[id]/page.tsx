@@ -1,23 +1,25 @@
 
 'use client';
 
-import { use, useState, useEffect } from 'react';
+import { use, useState, useEffect, useMemo } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Calendar } from '@/components/ui/calendar';
-import { Clock, DollarSign, CalendarCheck, MapPin, Globe, Star, ArrowLeft, Loader2 } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Clock, DollarSign, CalendarCheck, MapPin, Globe, Star, ArrowLeft, Loader2, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from '@/hooks/use-toast';
-import { createBookingRequest } from '@/app/actions/booking';
-import { useDoc, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
-import { doc, collection } from 'firebase/firestore';
+import { useDoc, useFirestore, useMemoFirebase, useCollection, useUser, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { doc, collection, serverTimestamp, query, where } from 'firebase/firestore';
 
 export default function PractitionerProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const db = useFirestore();
+  const { user: currentUser } = useUser();
   
   const practitionerRef = useMemoFirebase(() => doc(db, 'practitioners', id), [db, id]);
   const { data: practitioner, isLoading: isPractitionerLoading } = useDoc(practitionerRef);
@@ -25,8 +27,13 @@ export default function PractitionerProfilePage({ params }: { params: Promise<{ 
   const meetingTypesRef = useMemoFirebase(() => collection(db, 'practitioners', id, 'meetingTypes'), [db, id]);
   const { data: meetingTypes, isLoading: isMeetingsLoading } = useCollection(meetingTypesRef);
 
+  const availabilityRef = useMemoFirebase(() => collection(db, 'practitioners', id, 'availabilitySlots'), [db, id]);
+  const { data: allSlots, isLoading: isSlotsLoading } = useCollection(availabilityRef);
+
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [selectedMeetingId, setSelectedMeetingId] = useState<string | null>(null);
+  const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
+  const [customerNotes, setCustomerNotes] = useState('');
   const [isBooking, setIsBooking] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
 
@@ -42,6 +49,20 @@ export default function PractitionerProfilePage({ params }: { params: Promise<{ 
       setSelectedMeetingId(meetingTypes[0].id);
     }
   }, [meetingTypes, selectedMeetingId]);
+
+  // Filter slots for the selected date
+  const dailySlots = useMemo(() => {
+    if (!allSlots || !selectedDate) return [];
+    return allSlots.filter(slot => {
+      const slotDate = new Date(slot.startTime);
+      return (
+        !slot.isBooked &&
+        slotDate.getFullYear() === selectedDate.getFullYear() &&
+        slotDate.getMonth() === selectedDate.getMonth() &&
+        slotDate.getDate() === selectedDate.getDate()
+      );
+    });
+  }, [allSlots, selectedDate]);
 
   if (isPractitionerLoading) return (
     <div className="flex flex-col min-h-screen">
@@ -60,22 +81,48 @@ export default function PractitionerProfilePage({ params }: { params: Promise<{ 
   );
 
   const handleBooking = async () => {
-    if (!selectedMeetingId || !selectedDate) {
-      toast({ title: "Please select a service and date", variant: "destructive" });
+    if (!currentUser) {
+      toast({ title: "Please sign in to book", variant: "destructive" });
+      return;
+    }
+
+    if (!selectedMeetingId || !selectedDate || !selectedSlotId) {
+      toast({ title: "Please complete all selections", variant: "destructive" });
       return;
     }
     
     setIsBooking(true);
-    const result = await createBookingRequest({ 
-      practitionerId: practitioner.id, 
-      meetingId: selectedMeetingId, 
-      date: selectedDate 
+    const selectedSlot = dailySlots.find(s => s.id === selectedSlotId);
+    
+    // 1. Create the booking record
+    addDocumentNonBlocking(collection(db, 'bookings'), {
+      customerId: currentUser.uid,
+      practitionerId: practitioner.id,
+      meetingTypeId: selectedMeetingId,
+      availabilitySlotId: selectedSlotId,
+      bookingTime: selectedSlot?.startTime,
+      status: 'confirmed',
+      customerNotes: customerNotes,
+      paymentTransactionId: 'pending_' + Date.now(),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+
+    // 2. Mark slot as booked
+    const slotRef = doc(db, 'practitioners', practitioner.id, 'availabilitySlots', selectedSlotId);
+    updateDocumentNonBlocking(slotRef, { 
+      isBooked: true,
+      updatedAt: serverTimestamp() 
+    });
+    
+    toast({ 
+      title: "Booking Confirmed!", 
+      description: `Your session with ${practitioner.name} is scheduled for ${new Date(selectedSlot?.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` 
     });
     
     setIsBooking(false);
-    if (result.success) {
-      toast({ title: "Booking request successful!", description: "You will receive a payment link via email." });
-    }
+    setSelectedSlotId(null);
+    setCustomerNotes('');
   };
 
   const selectedMeeting = meetingTypes?.find(m => m.id === selectedMeetingId);
@@ -117,7 +164,7 @@ export default function PractitionerProfilePage({ params }: { params: Promise<{ 
                     <Star className="w-4 h-4 text-accent fill-accent" /> 4.9 (42 reviews)
                   </span>
                   <span className="flex items-center gap-2">
-                    <Globe className="w-4 h-4 text-accent" /> English, Spanish
+                    <Globe className="w-4 h-4 text-accent" /> English
                   </span>
                   <span className="flex items-center gap-2">
                     <MapPin className="w-4 h-4 text-accent" /> Remote / Online
@@ -130,7 +177,7 @@ export default function PractitionerProfilePage({ params }: { params: Promise<{ 
 
         {/* Content Tabs */}
         <div className="container mx-auto px-4 py-12">
-          <div className="grid lg:grid-cols-[1fr_400px] gap-12">
+          <div className="grid lg:grid-cols-[1fr_450px] gap-12">
             
             {/* Main Info */}
             <div className="space-y-12">
@@ -138,14 +185,11 @@ export default function PractitionerProfilePage({ params }: { params: Promise<{ 
                 <h2 className="font-headline text-2xl font-bold mb-6 pb-2 border-b">About {practitioner.name?.split(' ')[0]}</h2>
                 <div className="prose prose-teal max-w-none text-muted-foreground leading-relaxed">
                   <p>{practitioner.bio}</p>
-                  <p className="mt-4">
-                    My practice is rooted in compassion and deep listening. I believe that every individual holds the internal wisdom to heal and grow, and my role as a guide is to provide the space, tools, and reflections to help you unlock that potential.
-                  </p>
                 </div>
               </section>
 
               <section>
-                <h2 className="font-headline text-2xl font-bold mb-6">Service Offerings</h2>
+                <h2 className="font-headline text-2xl font-bold mb-6">Step 1: Select Service</h2>
                 {isMeetingsLoading ? (
                   <div className="flex justify-center p-12">
                     <Loader2 className="w-8 h-8 text-accent animate-spin" />
@@ -155,7 +199,7 @@ export default function PractitionerProfilePage({ params }: { params: Promise<{ 
                     {(meetingTypes || []).map((m: any) => (
                       <Card 
                         key={m.id} 
-                        className={`cursor-pointer transition-all border-2 ${selectedMeetingId === m.id ? 'border-secondary bg-secondary/5 ring-1 ring-secondary' : 'hover:border-secondary/50'}`}
+                        className={`cursor-pointer transition-all border-2 ${selectedMeetingId === m.id ? 'border-accent bg-accent/5' : 'hover:border-accent/30'}`}
                         onClick={() => setSelectedMeetingId(m.id)}
                       >
                         <CardHeader className="flex flex-row items-center justify-between">
@@ -166,12 +210,9 @@ export default function PractitionerProfilePage({ params }: { params: Promise<{ 
                               <span className="flex items-center gap-1 font-semibold text-primary"><DollarSign className="w-4 h-4" /> ${m.priceAmount}</span>
                             </CardDescription>
                           </div>
-                          <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${selectedMeetingId === m.id ? 'border-secondary bg-secondary' : 'border-muted'}`}>
-                            {selectedMeetingId === m.id && <div className="w-2 h-2 rounded-full bg-white" />}
-                          </div>
                         </CardHeader>
                         <CardContent>
-                          <p className="text-muted-foreground">{m.description}</p>
+                          <p className="text-muted-foreground text-sm">{m.description}</p>
                         </CardContent>
                       </Card>
                     ))}
@@ -180,59 +221,108 @@ export default function PractitionerProfilePage({ params }: { params: Promise<{ 
               </section>
             </div>
 
-            {/* Booking Sidebar */}
+            {/* Booking Wizard */}
             <div className="space-y-6">
-              <Card className="sticky top-24 border shadow-md">
-                <CardHeader className="bg-primary text-white rounded-t-lg">
-                  <CardTitle className="font-headline">Schedule a Session</CardTitle>
-                  <CardDescription className="text-white/70">Select your preferred date</CardDescription>
+              <Card className="sticky top-24 border shadow-md overflow-hidden">
+                <CardHeader className="bg-primary text-white">
+                  <CardTitle className="font-headline">Booking Details</CardTitle>
+                  <CardDescription className="text-white/70">Complete steps below to book</CardDescription>
                 </CardHeader>
-                <CardContent className="p-6">
-                  <div className="flex justify-center mb-6">
-                    <Calendar 
-                      mode="single"
-                      selected={selectedDate}
-                      onSelect={(date) => date && setSelectedDate(date)}
-                      className="rounded-md border shadow-none"
-                    />
-                  </div>
+                <CardContent className="p-6 space-y-8">
                   
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center text-sm border-b pb-2">
-                      <span className="text-muted-foreground">Session</span>
-                      <span className="font-semibold">
-                        {isHydrated && selectedMeeting ? selectedMeeting.name : 'Not selected'}
-                      </span>
+                  {/* Step 2: Date */}
+                  <div className="space-y-3">
+                    <Label className="font-bold flex items-center gap-2">
+                      <span className="bg-accent text-white w-5 h-5 rounded-full flex items-center justify-center text-[10px]">2</span>
+                      Choose Date
+                    </Label>
+                    <div className="flex justify-center">
+                      <Calendar 
+                        mode="single"
+                        selected={selectedDate}
+                        onSelect={(date) => {
+                          if (date) {
+                            setSelectedDate(date);
+                            setSelectedSlotId(null);
+                          }
+                        }}
+                        className="rounded-md border shadow-none"
+                      />
                     </div>
-                    <div className="flex justify-between items-center text-sm border-b pb-2">
-                      <span className="text-muted-foreground">Date</span>
-                      <span className="font-semibold">
-                        {isHydrated && selectedDate ? selectedDate.toLocaleDateString() : 'Not selected'}
-                      </span>
+                  </div>
+
+                  {/* Step 3: Time */}
+                  <div className="space-y-3">
+                    <Label className="font-bold flex items-center gap-2">
+                      <span className="bg-accent text-white w-5 h-5 rounded-full flex items-center justify-center text-[10px]">3</span>
+                      Available Times
+                    </Label>
+                    {isSlotsLoading ? (
+                      <div className="flex justify-center py-4"><Loader2 className="w-4 h-4 animate-spin" /></div>
+                    ) : dailySlots.length > 0 ? (
+                      <div className="grid grid-cols-3 gap-2">
+                        {dailySlots.map(slot => (
+                          <Button
+                            key={slot.id}
+                            variant={selectedSlotId === slot.id ? "default" : "outline"}
+                            size="sm"
+                            className="text-xs h-8"
+                            onClick={() => setSelectedSlotId(slot.id)}
+                          >
+                            {new Date(slot.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </Button>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground italic text-center py-4 bg-muted/20 rounded-lg">
+                        No available slots for this date.
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Step 4: Notes */}
+                  <div className="space-y-3">
+                    <Label className="font-bold flex items-center gap-2">
+                      <span className="bg-accent text-white w-5 h-5 rounded-full flex items-center justify-center text-[10px]">4</span>
+                      Notes for {practitioner.name.split(' ')[0]}
+                    </Label>
+                    <div className="relative">
+                      <MessageSquare className="absolute top-3 left-3 w-4 h-4 text-muted-foreground" />
+                      <Textarea 
+                        placeholder="Tell the guide what you'd like to focus on..." 
+                        className="pl-9 text-sm"
+                        value={customerNotes}
+                        onChange={(e) => setCustomerNotes(e.target.value)}
+                      />
                     </div>
+                  </div>
+
+                  {/* Summary */}
+                  <div className="space-y-2 pt-4 border-t">
                     <div className="flex justify-between items-center text-sm">
-                      <span className="text-muted-foreground font-bold">Total Due</span>
-                      <span className="text-2xl font-headline font-bold text-primary">
-                        ${isHydrated && selectedMeeting ? selectedMeeting.priceAmount : '0'}
-                      </span>
+                      <span className="text-muted-foreground">Session Fee</span>
+                      <span className="font-bold text-lg text-primary">${selectedMeeting?.priceAmount || 0}</span>
                     </div>
                   </div>
                 </CardContent>
+                
                 <div className="p-6 pt-0">
                   <Button 
-                    className="w-full bg-secondary hover:bg-secondary/90 text-lg h-12 rounded-full font-bold shadow-lg shadow-secondary/20"
-                    disabled={!isHydrated || !selectedMeetingId || !selectedDate || isBooking}
+                    className="w-full bg-secondary hover:bg-secondary/90 text-lg h-14 rounded-xl font-bold shadow-lg transition-transform active:scale-95"
+                    disabled={!isHydrated || !selectedMeetingId || !selectedSlotId || isBooking}
                     onClick={handleBooking}
                   >
-                    {isBooking ? 'Processing...' : (
+                    {isBooking ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
                       <>
                         <CalendarCheck className="w-5 h-5 mr-2" />
-                        Book Now
+                        Confirm Booking
                       </>
                     )}
                   </Button>
                   <p className="text-[10px] text-center mt-3 text-muted-foreground">
-                    Secure checkout powered by Stripe. You won't be charged yet.
+                    By clicking confirm, you agree to our booking policy.
                   </p>
                 </div>
               </Card>
