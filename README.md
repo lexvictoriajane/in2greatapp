@@ -1,4 +1,4 @@
-# In2Great - Spiritual Practitioner Marketplace
+# In2Great Booking - Spiritual Practitioner Marketplace
 
 A modern, AI-powered marketplace connecting spiritual seekers with professional guides.
 
