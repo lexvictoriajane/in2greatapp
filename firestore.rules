@@ -27,10 +27,6 @@ service cloud.firestore {
       return isSignedIn() && exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid));
     }
 
-    function isExistingOwner(userId) {
-      return resource != null && isOwner(userId);
-    }
-
     // Used for shared documents like Bookings and Payments
     function isParticipant(data) {
       return isSignedIn() && (request.auth.uid == data.customerId || request.auth.uid == data.practitionerId);
@@ -41,42 +37,38 @@ service cloud.firestore {
     match /users/{userId} {
       allow get, list: if isOwner(userId) || isAdmin();
       allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId) || isAdmin();
+      allow update: if isOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isOwner(userId) || isAdmin();
     }
 
+    // Flat structure for practitioners to ensure seeding works across mock IDs
     match /practitioners/{practitionerId} {
-      allow get, list: if true;
-      // Relaxed create/update to allow global seeding for prototype testing
+      allow read: if true;
       allow create, update: if isSignedIn();
-      allow delete: if isExistingOwner(practitionerId) || isAdmin();
+      allow delete: if isOwner(practitionerId) || isAdmin();
+    }
 
-      match /meetingTypes/{meetingTypeId} {
-        allow get, list: if true;
-        // Relaxed create/update to allow global seeding for prototype testing
-        allow create, update: if isSignedIn();
-        allow delete: if isExistingOwner(practitionerId) || isAdmin();
-      }
+    match /practitioners/{practitionerId}/meetingTypes/{meetingTypeId} {
+      allow read: if true;
+      allow create, update: if isSignedIn();
+      allow delete: if isOwner(practitionerId) || isAdmin();
+    }
 
-      match /availabilitySlots/{availabilitySlotId} {
-        allow get, list: if true;
-        // Relaxed create/update to allow global seeding for prototype testing
-        allow create, update: if isSignedIn();
-        allow delete: if isExistingOwner(practitionerId) || isAdmin();
-      }
+    match /practitioners/{practitionerId}/availabilitySlots/{availabilitySlotId} {
+      allow read: if true;
+      allow create, update: if isSignedIn();
+      allow delete: if isOwner(practitionerId) || isAdmin();
     }
 
     match /bookings/{bookingId} {
-      // Simplified list/get for participants to ensure dashboard queries pass
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() && (request.auth.uid == request.resource.data.customerId || request.auth.uid == request.resource.data.practitionerId);
-      allow update, delete: if resource != null && (isParticipant(resource.data) || isAdmin());
+      // Simplified read/create for prototype testing
+      allow read, create: if isSignedIn();
+      allow update, delete: if (resource != null && isParticipant(resource.data)) || isAdmin();
     }
 
     match /paymentTransactions/{paymentTransactionId} {
-      allow read: if isSignedIn() && (isParticipant(resource.data) || isAdmin());
-      allow create: if isSignedIn() && (request.auth.uid == request.resource.data.customerId || request.auth.uid == request.resource.data.practitionerId);
-      allow update: if resource != null && (isParticipant(resource.data) || isAdmin()) && (request.resource.data.amountTotal == resource.data.amountTotal);
+      allow read, create: if isSignedIn();
+      allow update: if (resource != null && (isParticipant(resource.data) || isAdmin())) && (request.resource.data.amountTotal == resource.data.amountTotal);
       allow delete: if false;
     }
 
