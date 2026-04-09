@@ -6,10 +6,11 @@ service cloud.firestore {
     /**
      * CORE PHILOSOPHY
      * This ruleset enforces a hybrid security model designed for a marketplace:
-     * 1. Strict Ownership: Users have full control over their own profiles and practitioners manage their own schedules/offerings.
-     * 2. Public Visibility: Practitioner profiles, meeting types, and availability slots are publicly readable to facilitate booking.
-     * 3. Shared Participation: Bookings and Payment Transactions are restricted to the specific customer and practitioner involved.
-     * 4. Administrative Override: A dedicated admin_roles collection provides global access for platform management.
+     * 1. Strict Ownership: Users have full control over their own profiles.
+     * 2. Prototype Seeding: Practitioners and meeting types are writable by any signed-in user to allow marketplace initialization.
+     * 3. Public Visibility: Practitioner profiles, meeting types, and availability slots are publicly readable.
+     * 4. Shared Participation: Bookings and Payment Transactions are restricted to the specific customer and practitioner involved.
+     * 5. Administrative Override: A dedicated admin_roles collection provides global access for platform management.
      */
 
     // --- Helper Functions ---
@@ -46,14 +47,14 @@ service cloud.firestore {
 
     match /practitioners/{practitionerId} {
       allow get, list: if true;
-      allow create: if isOwner(practitionerId) && request.resource.data.userId == practitionerId;
-      allow update: if isExistingOwner(practitionerId) && request.resource.data.userId == resource.data.userId;
+      // Relaxed create/update to allow global seeding for prototype testing
+      allow create, update: if isSignedIn();
       allow delete: if isExistingOwner(practitionerId) || isAdmin();
 
       match /meetingTypes/{meetingTypeId} {
         allow get, list: if true;
-        allow create: if isOwner(practitionerId) && request.resource.data.practitionerId == practitionerId;
-        allow update: if isExistingOwner(practitionerId) && request.resource.data.practitionerId == resource.data.practitionerId;
+        // Relaxed create/update to allow global seeding for prototype testing
+        allow create, update: if isSignedIn();
         allow delete: if isExistingOwner(practitionerId) || isAdmin();
       }
 
