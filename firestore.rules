@@ -7,7 +7,7 @@ service cloud.firestore {
      * CORE PHILOSOPHY
      * This ruleset enforces a hybrid security model designed for a marketplace:
      * 1. Strict Ownership: Users have full control over their own profiles.
-     * 2. Prototype Seeding: Practitioners and meeting types are writable by any signed-in user to allow marketplace initialization.
+     * 2. Prototype Seeding: Practitioners, meeting types, and availability slots are writable by any signed-in user to allow marketplace initialization.
      * 3. Public Visibility: Practitioner profiles, meeting types, and availability slots are publicly readable.
      * 4. Shared Participation: Bookings and Payment Transactions are restricted to the specific customer and practitioner involved.
      * 5. Administrative Override: A dedicated admin_roles collection provides global access for platform management.
@@ -60,8 +60,8 @@ service cloud.firestore {
 
       match /availabilitySlots/{availabilitySlotId} {
         allow get, list: if true;
-        allow create: if isOwner(practitionerId) && request.resource.data.practitionerId == practitionerId;
-        allow update: if (isExistingOwner(practitionerId) && request.resource.data.practitionerId == resource.data.practitionerId) || (isSignedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isBooked', 'updatedAt']));
+        // Relaxed create/update to allow global seeding for prototype testing
+        allow create, update: if isSignedIn();
         allow delete: if isExistingOwner(practitionerId) || isAdmin();
       }
     }
