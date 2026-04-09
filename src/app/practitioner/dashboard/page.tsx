@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -25,7 +26,8 @@ import {
   CalendarCheck,
   User,
   MoreVertical,
-  CalendarDays
+  CalendarDays,
+  Database
 } from 'lucide-react';
 import { getAIDescription } from '@/app/actions/booking';
 import { toast } from '@/hooks/use-toast';
@@ -53,6 +55,7 @@ import {
   TableHeader, 
   TableRow 
 } from '@/components/ui/table';
+import { PRACTITIONERS } from '@/lib/data';
 
 export default function PractitionerDashboard() {
   const { user, isUserLoading } = useUser();
@@ -93,6 +96,42 @@ export default function PractitionerDashboard() {
       return dateB - dateA;
     });
   }, [bookingsData]);
+
+  // Seed marketplace with mock practitioners
+  const seedMarketplace = async () => {
+    if (!db) return;
+    
+    try {
+      for (const p of PRACTITIONERS) {
+        const pRef = doc(db, 'practitioners', p.id);
+        const { meetingTypes, ...pData } = p;
+        
+        // Seed practitioner profile
+        setDocumentNonBlocking(pRef, {
+          ...pData,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+
+        // Seed their meeting types
+        const mtColRef = collection(db, 'practitioners', p.id, 'meetingTypes');
+        for (const mt of meetingTypes) {
+          const mtRef = doc(mtColRef, mt.id);
+          setDocumentNonBlocking(mtRef, {
+            ...mt,
+            practitionerId: p.id,
+            priceAmount: mt.price, // Map price to priceAmount
+            durationMinutes: mt.duration, // Map duration to durationMinutes
+            isActive: true,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+        }
+      }
+      toast({ title: "Marketplace seeded!", description: "Mock practitioners (including Zephyr Reed) are now live." });
+    } catch (error) {
+      console.error("Seeding error:", error);
+      toast({ title: "Seeding failed", variant: "destructive" });
+    }
+  };
 
   // Seed availability slots function
   const seedSlots = async () => {
@@ -165,13 +204,6 @@ export default function PractitionerDashboard() {
     }
   }, [user, meetingTypes, isMeetingsLoading, meetingTypesRef]);
 
-  // Auto-seed slots if none exist
-  useEffect(() => {
-    if (user && slots && slots.length === 0 && !isSlotsLoading) {
-      seedSlots();
-    }
-  }, [user, slots, isSlotsLoading]);
-
   const [activeTab, setActiveTab] = useState('profile');
   const [shareUrl, setShareUrl] = useState('');
 
@@ -202,14 +234,17 @@ export default function PractitionerDashboard() {
             <h1 className="font-headline text-3xl font-bold text-primary">Guide Dashboard</h1>
             <p className="text-muted-foreground">Manage your sessions, availability, and profile.</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" size="sm" onClick={seedMarketplace} className="rounded-full bg-accent text-white hover:bg-accent/90">
+              <Database className="w-4 h-4 mr-2" /> Seed Marketplace Data
+            </Button>
             <Button variant="outline" size="sm" asChild className="rounded-full border-accent/20 text-accent hover:bg-accent/5">
               <Link href="/admin/calendar" className="flex items-center gap-2">
                 <CalendarDays className="w-4 h-4" /> Platform Schedule
               </Link>
             </Button>
             <Button variant="outline" size="sm" className="rounded-full border-primary/20 text-primary hover:bg-primary/5" onClick={seedSlots}>
-              <RefreshCw className="w-4 h-4 mr-2" /> Reset Test Slots
+              <RefreshCw className="w-4 h-4 mr-2" /> Reset My Slots
             </Button>
           </div>
         </header>
