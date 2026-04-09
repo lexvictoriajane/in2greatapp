@@ -1,5 +1,5 @@
 
-export type Specialty = 'Spiritual Guidance' | 'Chakra Balancing' | 'Meditation' | 'Life Coaching' | 'Tarot Reading';
+export type Specialty = 'Spiritual Guidance' | 'Chakra Balancing' | 'Meditation' | 'Life Coaching' | 'Tarot Reading' | 'Breathwork';
 
 export interface MeetingType {
   id: string;
@@ -67,6 +67,23 @@ export const PRACTITIONERS: Practitioner[] = [
         name: 'Purpose Discovery',
         description: 'Uncover your innate talents and align them with your life goals.',
         price: 200,
+        duration: 60
+      }
+    ]
+  },
+  {
+    id: 'zephyr-reed',
+    name: 'Zephyr Reed',
+    title: 'Breathwork Alchemist',
+    bio: 'Specialized in conscious connected breathing to release emotional blockages and restore inner vitality. Zephyr guides you through transformative journeys using the power of your own breath.',
+    specialties: ['Breathwork', 'Meditation'],
+    imageUrl: 'https://picsum.photos/seed/zephyr/400/400',
+    meetingTypes: [
+      {
+        id: 'bw1',
+        name: 'Conscious Breathwork',
+        description: 'A guided 60-minute journey using breath to explore altered states of consciousness and deep relaxation.',
+        price: 110,
         duration: 60
       }
     ]

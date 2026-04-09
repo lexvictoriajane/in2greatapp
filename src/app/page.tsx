@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -34,7 +35,7 @@ export default function Home() {
     return matchesSearch && matchesSpecialty;
   });
 
-  const specialties: Specialty[] = ['Spiritual Guidance', 'Chakra Balancing', 'Meditation', 'Life Coaching', 'Tarot Reading'];
+  const specialties: Specialty[] = ['Spiritual Guidance', 'Chakra Balancing', 'Meditation', 'Life Coaching', 'Tarot Reading', 'Breathwork'];
 
   return (
     <div className="flex flex-col min-h-screen bg-[#F8F8F8]">
