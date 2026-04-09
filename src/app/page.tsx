@@ -176,7 +176,7 @@ export default function Home() {
               <BrandLogo className="w-full h-full" />
             </div>
             <div>
-              <span className="font-headline text-xl font-bold block leading-none">In2Great</span>
+              <span className="font-headline text-xl font-bold block leading-none">In2Great Booking</span>
               <span className="text-xs text-muted-foreground font-medium">Elevating Human Connection</span>
             </div>
           </div>
@@ -188,7 +188,7 @@ export default function Home() {
           </div>
 
           <p className="text-xs text-muted-foreground font-medium italic">
-            &copy; 2024 In2Great. Conscious connections for a modern world.
+            &copy; 2024 In2Great Booking. Conscious connections for a modern world.
           </p>
         </div>
       </footer>

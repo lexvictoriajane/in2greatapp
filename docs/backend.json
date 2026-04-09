@@ -4,7 +4,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "UserProfile",
       "type": "object",
-      "description": "Represents a user within the In2Great platform, who can be either a customer, a practitioner, or both. This entity stores common user information.",
+      "description": "Represents a user within the In2Great Booking platform, who can be either a customer, a practitioner, or both. This entity stores common user information.",
       "properties": {
         "id": {
           "type": "string",

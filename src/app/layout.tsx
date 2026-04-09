@@ -4,7 +4,7 @@ import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'In2Great - Spiritual Growth & Connections',
+  title: 'In2Great Booking - Spiritual Growth & Connections',
   description: 'A curated marketplace for spiritual practitioners and seekers.',
 };
 

@@ -26,7 +26,7 @@ export function Navbar() {
           <div className="w-8 h-8 flex items-center justify-center text-accent">
             <BrandLogo className="w-full h-full" />
           </div>
-          <span className="font-headline text-lg font-bold tracking-tight text-white">In2Great</span>
+          <span className="font-headline text-lg font-bold tracking-tight text-white">In2Great Booking</span>
         </Link>
 
         {/* Desktop Navigation */}
@@ -57,7 +57,7 @@ export function Navbar() {
                   <div className="w-6 h-6 text-accent">
                     <BrandLogo className="w-full h-full" />
                   </div>
-                  In2Great Menu
+                  In2Great Booking Menu
                 </SheetTitle>
               </SheetHeader>
               <div className="flex flex-col gap-4">
