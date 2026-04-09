@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Calendar } from '@/components/ui/calendar';
@@ -20,7 +21,12 @@ import { collection } from 'firebase/firestore';
 
 export default function AdminCalendarPage() {
   const db = useFirestore();
-  const [date, setDate] = useState<Date | undefined>(new Date());
+  const [date, setDate] = useState<Date | undefined>(undefined);
+
+  useEffect(() => {
+    // Initializing the date on the client to avoid hydration mismatch
+    setDate(new Date());
+  }, []);
 
   const bookingsRef = useMemoFirebase(() => collection(db, 'bookings'), [db]);
   const { data: bookings, isLoading: isBookingsLoading } = useCollection(bookingsRef);
@@ -38,7 +44,11 @@ export default function AdminCalendarPage() {
         bDate.getMonth() === date.getMonth() &&
         bDate.getFullYear() === date.getFullYear()
       );
-    }).sort((a, b) => new Date(a.bookingTime).getTime() - new Date(b.bookingTime).getTime());
+    }).sort((a, b) => {
+      const timeA = a.bookingTime ? new Date(a.bookingTime).getTime() : 0;
+      const timeB = b.bookingTime ? new Date(b.bookingTime).getTime() : 0;
+      return timeA - timeB;
+    });
   }, [bookings, date]);
 
   return (
@@ -91,11 +101,11 @@ export default function AdminCalendarPage() {
           <Card className="border-none shadow-sm min-h-[500px]">
             <CardHeader className="border-b bg-white">
               <CardTitle className="text-xl font-headline text-primary">
-                Sessions for {date?.toLocaleDateString([], { dateStyle: 'full' })}
+                Sessions for {date?.toLocaleDateString([], { dateStyle: 'full' }) || '...'}
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-6">
-              {isBookingsLoading || isPractitionersLoading ? (
+              {isBookingsLoading || isPractitionersLoading || !date ? (
                 <div className="flex justify-center py-20">
                   <Loader2 className="w-10 h-10 animate-spin text-accent" />
                 </div>
@@ -118,7 +128,7 @@ export default function AdminCalendarPage() {
                                 <UserCheck className="w-3 h-3" /> Guide: {practitioner?.name || 'Unknown'}
                               </span>
                               <span className="flex items-center gap-1">
-                                <User className="w-3 h-3" /> Client ID: {booking.customerId.slice(0, 8)}...
+                                <User className="w-3 h-3" /> Client ID: {booking.customerId?.slice(0, 8) || '...'}
                               </span>
                             </div>
                           </div>
